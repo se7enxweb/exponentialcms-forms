@@ -50,7 +50,7 @@ test('end to end: the server is authoritative; its field errors come back by fie
   const error = await submitCollection(clientOf(mock), { contentId: 50, form: FEEDBACK, values: FEEDBACK_VALID }).catch((e: unknown) => e);
   assert.ok(error instanceof FormValidationError);
   assert.equal(error.source, 'server');
-  assert.deepEqual(error.fieldErrors, { sender_name: { field: 'sender_name', code: 'TOO_LONG', message: 'The input text is too long. The maximum number of characters allowed is 2.' } });
+  assert.deepEqual({ ...error.fieldErrors }, { sender_name: { field: 'sender_name', code: 'TOO_LONG', message: 'The input text is too long. The maximum number of characters allowed is 2.' } });
   assert.doesNotMatch(error.message, /Ada/);
   assert.equal(mock.collections().length, 0);
   // skipping the browser's check sends invalid values; the server refuses them all
@@ -154,7 +154,8 @@ test('mapSubmitError: every failure of the client becomes a typed error', () => 
   assert.equal(code(gql('BAD_USER_INPUT', { fieldErrors: [{ field: 'email', code: 'INVALID_EMAIL', message: 'm' }] })), 'fields');
   const odd = mapSubmitError(gql('BAD_USER_INPUT', { fieldErrors: [{ field: 'a', code: 'WHATEVER' }, { field: '__proto__', code: 'REQUIRED' }, { field: 'a', code: 'REQUIRED' }, null] }));
   assert.ok(odd instanceof FormValidationError);
-  assert.deepEqual(odd.fieldErrors, { a: { field: 'a', code: 'INVALID_VALUE', message: 'The value is not valid.' } });
+  assert.deepEqual(Object.keys(odd.fieldErrors), ['a', '__proto__']);
+  assert.deepEqual(odd.fieldErrors['a'], { field: 'a', code: 'INVALID_VALUE', message: 'The value is not valid.' });
   assert.equal(code(gql('BAD_USER_INPUT', { reason: 'already_collected' })), 'already_collected');
   assert.equal(code(gql('BAD_USER_INPUT', { reason: 'not_a_form' })), 'not_a_form');
   assert.equal(code(gql('BAD_USER_INPUT')), 'server');

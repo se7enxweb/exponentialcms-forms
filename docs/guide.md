@@ -137,6 +137,14 @@ All take `(form, options)` with `client` + `contentId`, or `submit`, plus the co
   `{ ok: false, fieldErrors, formError }` and 400, 429, 403, 404, 501 (no kernel piece) or 502. The page uses
   `fieldAttributes(form, id, action.value)`, `fieldErrorsOf`, `actionFormError`, `honeypotAttributes()` and
   `validateFormData()` for an `onSubmit$` check. Nothing of Qwik is imported.
+- **Multiple selects** in Vue and Solid: a select cannot take an array as its value there, so `field(id)` leaves
+  `value` out for a multiple field; bind `option(id, optionValue)` (`value`, `selected`) on every option. React
+  takes the array on the select, and has `option()` too.
+- **Qwik without JavaScript**: `<Form action={action}>` posts as a plain HTML form when JavaScript has not loaded.
+  The action runs on the server as usual, the page renders again with `action.value` (field errors through
+  `fieldAttributes()` and `fieldErrorsOf()`), and the values the visitor typed are not echoed back by the package
+  (no values in a failure): render them from the posted form yourself if you want them kept. The hidden
+  `idempotencyField()` makes a repeated post of the same page count once; a fresh page gets a fresh key.
 - **Anything else**: `inputAttributes`, `inputValue`, `valueFromInput` and the controller are framework-neutral;
   `parseFormData` reads any `FormData` in a Web `Request` handler.
 

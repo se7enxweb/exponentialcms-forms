@@ -32,6 +32,21 @@ export interface FieldError {
   readonly message: string;
 }
 
+/**
+ * A record's own value for a key, or undefined: `own(errors, 'constructor')` is never Object's constructor.
+ *
+ * @example
+ * ```ts
+ * import { own } from '@exponentialcms/forms';
+ *
+ * own(state.errors, 'email')?.message;
+ * declare const state: import('@exponentialcms/forms').FormState;
+ * ```
+ */
+export function own<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
 /** Field errors by field identifier (`captcha` for the captcha). */
 export type FieldErrors = Readonly<Record<string, FieldError>>;
 
@@ -69,6 +84,11 @@ export const KERNEL_MESSAGES = {
 export type KernelMessages = typeof KERNEL_MESSAGES;
 
 const INT_MIN = -2147483648;
+/**
+ * The most characters one value may have: the cap of the proposed submitCollection (the kernel's column is a
+ * longtext; the API piece caps each value so one request cannot carry megabytes).
+ */
+export const MAX_VALUE_LENGTH = 65535;
 const INT_MAX = 2147483647;
 // eZMail::REGEXP, anchored: a dot-atom or quoted local part, a domain with a TLD of 2+ letters, or an IPv4 address
 const EMAIL =
@@ -123,9 +143,12 @@ export function isKernelDate(text: string, kind: 'date' | 'time' | 'datetime'): 
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? '');
   if (!m) return false;
   if (kind === 'datetime' && !time.test(clock ?? '')) return false;
+  // as PHP's checkdate(): years 1 to 9999 here (four digits), no year 0; no Date, which reads 0-99 as 1900-1999
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const check = new Date(Date.UTC(y, mo - 1, d));
-  return check.getUTCFullYear() === y && check.getUTCMonth() === mo - 1 && check.getUTCDate() === d;
+  if (y < 1 || mo < 1 || mo > 12 || d < 1) return false;
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1] ?? 0;
+  return d <= days;
 }
 
 function fill(message: string, ...values: (number | null)[]): string {
@@ -167,7 +190,8 @@ export function validateField(field: FormField, value: FieldValue | undefined, m
       if (value !== undefined && value !== null && typeof value !== 'string') return error(field, 'INVALID_VALUE', messages.invalidValue);
       const text = textOf(value);
       if (text.trim() === '') return field.required ? error(field, 'REQUIRED', messages.required) : undefined;
-      if (field.maxLength !== null && characterCount(text) > field.maxLength) return error(field, 'TOO_LONG', fill(messages.tooLong, field.maxLength));
+      const max = Math.min(field.maxLength ?? MAX_VALUE_LENGTH, MAX_VALUE_LENGTH);
+      if (characterCount(text) > max) return error(field, 'TOO_LONG', fill(messages.tooLong, max));
       return undefined;
     }
     case 'email': {
@@ -176,8 +200,9 @@ export function validateField(field: FormField, value: FieldValue | undefined, m
       return isKernelEmail(text) ? undefined : error(field, 'INVALID_EMAIL', messages.emailInvalid);
     }
     case 'integer': {
-      if (value === null || value === undefined || value === '') return field.required ? error(field, 'REQUIRED', messages.required) : undefined;
-      const text = typeof value === 'number' ? (Number.isInteger(value) ? String(value) : 'x') : textOf(value).trim();
+      // the kernel removes spaces from a posted number (postedNumber): "1 000" is 1000
+      const text = typeof value === 'number' ? (Number.isInteger(value) ? String(value) : 'x') : textOf(value).replace(/ /g, '');
+      if (value === null || value === undefined || text === '') return field.required ? error(field, 'REQUIRED', messages.required) : undefined;
       if (!/^-?[0-9]+$/.test(text)) return error(field, 'NOT_INTEGER', messages.notInteger);
       const n = Number(text);
       if (n < INT_MIN || n > INT_MAX) return error(field, 'OUT_OF_RANGE', fill(messages.range, INT_MIN, INT_MAX));
@@ -229,7 +254,7 @@ export function validateField(field: FormField, value: FieldValue | undefined, m
 export function validateForm(form: FormDefinition, values: FormValues, messages: KernelMessages = KERNEL_MESSAGES): FieldErrors {
   const errors: Record<string, FieldError> = {};
   for (const field of form.fields) {
-    const found = validateField(field, values[field.identifier], messages);
+    const found = validateField(field, own(values, field.identifier), messages);
     if (found) errors[field.identifier] = found;
   }
   return errors;
@@ -270,10 +295,20 @@ export function initialValues(form: FormDefinition): Record<string, FieldValue> 
 }
 
 /** A value of the input format of `submitCollection` read back as a field value. */
+/**
+ * An integer as the kernel reads a posted one: spaces removed (`1 000` is 1000); null when empty, NaN when it is no
+ * integer (so the check says so).
+ */
+export function integerOf(text: string | undefined): number | null {
+  const compact = (text ?? '').replace(/ /g, '');
+  if (compact === '') return null;
+  return /^-?[0-9]+$/.test(compact) ? Number(compact) : Number.NaN;
+}
+
 function fromInputValue(field: FormField, text: string): FieldValue {
   switch (field.kind) {
     case 'integer':
-      return /^-?[0-9]+$/.test(text.trim()) ? Number(text.trim()) : null;
+      return integerOf(text) ?? null;
     case 'checkbox':
       return text === '1';
     case 'select':
@@ -302,7 +337,7 @@ export function toInputValue(field: FormField, value: FieldValue | undefined): s
     case 'checkbox':
       return value === true ? '1' : '0';
     case 'integer':
-      return value === null || value === undefined ? '' : typeof value === 'number' ? (Number.isFinite(value) ? String(value) : 'NaN') : textOf(value).trim();
+      return value === null || value === undefined ? '' : typeof value === 'number' ? (Number.isFinite(value) ? String(value) : 'NaN') : textOf(value).replace(/ /g, '');
     case 'select':
     case 'country':
       return listOf<number | string>(value).map(String).join(',');
@@ -332,7 +367,7 @@ export interface CollectionFieldInput {
  * ```
  */
 export function toCollectionInput(form: FormDefinition, values: FormValues): CollectionFieldInput[] {
-  return form.fields.filter((f) => f.kind !== 'unsupported').map((f) => ({ identifier: f.identifier, value: toInputValue(f, values[f.identifier]) }));
+  return form.fields.filter((f) => f.kind !== 'unsupported').map((f) => ({ identifier: f.identifier, value: toInputValue(f, own(values, f.identifier)) }));
 }
 
 /** What a posted form holds: a `FormData`, `URLSearchParams`, or a plain object (Qwik's parsed form data). */
@@ -375,7 +410,7 @@ export function parseFormData(form: FormDefinition, posted: PostedForm, honeypot
         values[field.identifier] = first !== undefined && ['1', 'on', 'true'].includes(first.toLowerCase());
         break;
       case 'integer':
-        values[field.identifier] = first === undefined || first.trim() === '' ? null : /^-?[0-9]+$/.test(first.trim()) ? Number(first.trim()) : Number.NaN;
+        values[field.identifier] = integerOf(first);
         break;
       case 'select':
         values[field.identifier] = all.filter((v) => v !== '').map((v) => (/^-?[0-9]+$/.test(v) ? Number(v) : Number.NaN));

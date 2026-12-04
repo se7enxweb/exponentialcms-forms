@@ -17,6 +17,15 @@
   `detectKernelPieces`): `submitCollection`, `classCollectors`, `fieldConstraints`, `collectionInfo`, `trustedProxy`.
 - Added: `./generate`: `generateForms` (definitions, Zod and Valibot schemas as TypeScript), `fetchFormsDescription`,
   `descriptionFromJson`, `runCli`, and the CLI `exponential-forms`.
+- Added: `optionAttributes()` and `option()` on the React, Vue and Solid adapters, for multiple selects bound per
+  option; `own()`, `integerOf()`, `MAX_VALUE_LENGTH`.
+- Updated: after review: `reset()` starts a new generation, so a submit right after it runs and an earlier submit
+  settles without touching the state; `aborted` is transient (the key is kept), and changed values after a failed
+  attempt get a new idempotency key; field-error maps have no prototype and every lookup reads own properties
+  (a field named `constructor`); only an unknown `submitCollection` (or its types) means the piece is missing,
+  other `VALIDATION` errors stay errors; the generated banner strips control characters and U+2028/U+2029, and a
+  schema hash is taken only when it looks like one; integers drop spaces as the kernel does, years 1 to 99 are
+  real years, values are capped at 65535 characters; React cancels a running submit on unmount.
 - Added: `./react` (`useExponentialForm`), `./vue` (`useExponentialForm`), `./solid` (`createForm`) and `./qwik`
   (`createFormAction`, `fieldAttributes`, `fieldErrorsOf`, `actionFormError`, `honeypotAttributes`,
   `idempotencyField`, `validateFormData`).

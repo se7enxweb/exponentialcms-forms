@@ -47,7 +47,16 @@ function pascal(identifier: string): string {
 
 /** Comment text that cannot end the comment it is in. */
 function commentText(text: string): string {
-  return text.replace(/\*\//g, '* /').replace(/[\r\n]+/g, ' ');
+  // every control character and U+2028/U+2029 (line terminators in JavaScript, which end a // comment)
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/\*\//g, '* /').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ');
+}
+
+/** A schema hash as the kernel writes it; anything else is not put into generated code. */
+const SCHEMA_HASH = /^[A-Za-z0-9._:-]{1,128}$/;
+
+function schemaHashOf(value: unknown): string | undefined {
+  return typeof value === 'string' && SCHEMA_HASH.test(value) ? value : undefined;
 }
 
 function valueType(field: FormField): string {
@@ -124,7 +133,8 @@ function checksOf(field: FormField): { base: 'string' | 'integer' | 'boolean' | 
     case 'textarea': {
       const checks: Check[] = [];
       if (r) checks.push([`x.trim() !== ''`, 'M.required']);
-      if (field.maxLength !== null) checks.push([`characterCount(x) <= ${field.maxLength}`, fill('tooLong', field.maxLength)]);
+      const max = Math.min(field.maxLength ?? 65535, 65535);
+      checks.push([`characterCount(x) <= ${max}`, fill('tooLong', max)]);
       return { base: 'string', checks };
     }
     case 'email': {
@@ -237,7 +247,7 @@ function schemaFile(kind: 'zod' | 'valibot', forms: FormDefinition[], names: Map
 export function generateForms(description: FormsDescription, options: GenerateFormsOptions = {}): GeneratedForms {
   const { forms, warnings } = formsFromDescription(description, options);
   const module = options.formsModule ?? '@exponentialcms/forms';
-  const banner = options.banner ?? `Forms of ${description.source ?? 'a description of the classes'}${description.schemaHash ? ` (schema ${description.schemaHash})` : ''}`;
+  const banner = options.banner ?? `Forms of ${description.source ?? 'a description of the classes'}${schemaHashOf(description.schemaHash) ? ` (schema ${description.schemaHash ?? ''})` : ''}`;
   const names = namesOf(forms);
   const files: Record<string, string> = { 'forms.ts': formsFile(forms, names, module, banner) };
   if (options.zod !== false) files['forms.zod.ts'] = schemaFile('zod', forms, names, module, banner);
@@ -337,8 +347,8 @@ export async function fetchFormsDescription(options: FetchFormsDescriptionOption
     const hint = codes.includes('INTROSPECTION_DISABLED') ? ' (contentClasses needs a key with graphql:read: --api-key-env)' : '';
     throw new Error(`${endpoint}: ${answer.errors.map((e) => `${e.extensions?.code ?? ''} ${e.message ?? ''}`.trim()).join('; ')}${hint}`);
   }
-  const schemaHash = answer.data?.siteaccess?.schemaHash;
-  return { classes: classesOf(answer.data?.contentClasses), source: endpoint, ...(typeof schemaHash === 'string' ? { schemaHash } : {}), pieces };
+  const schemaHash = schemaHashOf(answer.data?.siteaccess?.schemaHash);
+  return { classes: classesOf(answer.data?.contentClasses), source: endpoint, ...(schemaHash !== undefined ? { schemaHash } : {}), pieces };
 }
 
 /**
@@ -375,7 +385,8 @@ export function descriptionFromJson(input: unknown): FormsDescription {
     return { ...c, fields };
   });
   const description: FormsDescription = { classes: classesOf(normalized) };
-  return typeof record['schemaHash'] === 'string' ? { ...description, schemaHash: record['schemaHash'] } : description;
+  const schemaHash = schemaHashOf(record['schemaHash']);
+  return schemaHash !== undefined ? { ...description, schemaHash } : description;
 }
 
 export { runCli } from './cli-run.js';

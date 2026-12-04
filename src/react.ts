@@ -3,12 +3,12 @@
  * inputs, the honeypot and the form element.
  */
 
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { controllerFor, type ExponentialFormOptions } from './adapter.js';
-import { inputValue, valueFromInput, type InputTargetLike } from './binding.js';
+import { inputValue, optionAttributes, valueFromInput, type InputTargetLike } from './binding.js';
 import type { FormController, FormState } from './controller.js';
 import type { FormDefinition } from './definition.js';
-import { HONEYPOT_FIELD, honeypotProps, inputAttributes, type FieldValue, type InputAttributes } from './rules.js';
+import { HONEYPOT_FIELD, honeypotProps, inputAttributes, own, type FieldValue, type InputAttributes } from './rules.js';
 
 /** The props of a field's input, textarea or select. */
 export type ReactFieldProps = InputAttributes & {
@@ -26,6 +26,8 @@ export interface ReactExponentialForm {
   controller: FormController;
   /** The props of a field's input (spread them: `<input {...form.field('email')} />`). */
   field(identifier: string): ReactFieldProps;
+  /** The props of an `<option>` of a select or country field (`value`, `selected`); React's `value` on the select does the same. */
+  option(identifier: string, optionValue: number | string): { value: string; selected: boolean };
   /** The id of a field's error message element (`aria-describedby` points to it while there is an error). */
   errorId(identifier: string): string;
   /** The props of the honeypot input (render it inside the form). */
@@ -67,16 +69,22 @@ export interface ReactExponentialForm {
 export function useExponentialForm(form: FormDefinition, options: ExponentialFormOptions): ReactExponentialForm {
   const [controller] = useState(() => controllerFor(form, options));
   const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
+  // a submit still running when the component goes away is cancelled
+  useEffect(() => () => controller.abort(), [controller]);
   const idPrefix = useRef(`exp-`);
   const errorId = useCallback((identifier: string) => `${idPrefix.current}${identifier}-error`, []);
 
-  const field = (identifier: string): ReactFieldProps => {
+  const fieldOrThrow = (identifier: string) => {
     const definition = form.fields.find((f) => f.identifier === identifier);
     if (!definition) throw new RangeError(`The form ${form.classIdentifier} has no field ${identifier}`);
-    const invalid = state.errors[identifier] !== undefined;
+    return definition;
+  };
+  const field = (identifier: string): ReactFieldProps => {
+    const definition = fieldOrThrow(identifier);
+    const invalid = own(state.errors, identifier) !== undefined;
     return {
       ...inputAttributes(definition, idPrefix.current),
-      ...inputValue(definition, state.values[identifier]),
+      ...inputValue(definition, own(state.values, identifier)),
       onChange: (event) => controller.setValue(identifier, valueFromInput(definition, event.target)),
       onBlur: () => controller.touch(identifier),
       'aria-invalid': invalid,
@@ -88,6 +96,7 @@ export function useExponentialForm(form: FormDefinition, options: ExponentialFor
     state,
     controller,
     field,
+    option: (identifier, optionValue) => optionAttributes(fieldOrThrow(identifier), own(state.values, identifier), optionValue),
     errorId,
     honeypot: { ...honeypotProps(HONEYPOT_FIELD), value: state.honeypot, onChange: (event) => controller.setHoneypot(event.target.value) },
     setValue: controller.setValue,

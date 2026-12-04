@@ -5,7 +5,7 @@
 
 import type { FormDefinition } from './definition.js';
 import { KernelPieceMissingError } from './kernel.js';
-import { KERNEL_MESSAGES, initialValues, validateField, validateForm, type FieldError, type FieldErrors, type FieldValue, type FormValues, type KernelMessages } from './rules.js';
+import { KERNEL_MESSAGES, initialValues, own, validateField, validateForm, type FieldError, type FieldErrors, type FieldValue, type FormValues, type KernelMessages } from './rules.js';
 import { FormSubmitError, FormValidationError, createIdempotencyKey, type SubmitFunction, type SubmitResult } from './submit.js';
 
 /** Where a form is: being filled in, being sent, sent, or refused. */
@@ -108,8 +108,16 @@ export function createFormController(form: FormDefinition, options: FormControll
   });
   let state = start();
   let idempotencyKey = createIdempotencyKey();
+  // the key was sent and the site may have stored that submission: changed values then need a new key
+  let keySent = false;
+  // every reset() starts a new generation; a submit of an earlier one settles without touching the state
+  let generation = 0;
   let running: Promise<FormState> | undefined;
   let controller: AbortController | undefined;
+  const renewKey = (): void => {
+    idempotencyKey = createIdempotencyKey();
+    keySent = false;
+  };
   const listeners = new Set<(state: FormState) => void>();
 
   const set = (next: Partial<FormState>): void => {
@@ -120,7 +128,7 @@ export function createFormController(form: FormDefinition, options: FormControll
   const checkOne = (identifier: string, values: FormValues): FieldErrors => {
     const field = form.fields.find((f) => f.identifier === identifier);
     const errors: Record<string, FieldError> = Object.fromEntries(Object.entries(state.errors).filter(([name]) => name !== identifier));
-    const found = field ? validateField(field, values[identifier], messages) : undefined;
+    const found = field ? validateField(field, own(values, identifier), messages) : undefined;
     if (found) errors[identifier] = found;
     return errors;
   };
@@ -138,12 +146,13 @@ export function createFormController(form: FormDefinition, options: FormControll
     },
     setValue(identifier, value) {
       if (!known(identifier)) throw new RangeError(`The form ${form.classIdentifier} has no field ${identifier}`);
+      if (keySent && !Object.is(own(state.values, identifier), value)) renewKey();
       const values = { ...state.values, [identifier]: value };
-      const recheck = mode === 'change' || state.errors[identifier] !== undefined || (mode === 'blur' && state.touched[identifier] === true);
+      const recheck = mode === 'change' || own(state.errors, identifier) !== undefined || (mode === 'blur' && own(state.touched, identifier) === true);
       set({ values, errors: recheck ? checkOne(identifier, values) : state.errors, ...(state.status === 'success' ? { status: 'idle', result: null } : {}) });
     },
     touch(identifier) {
-      if (!known(identifier) || state.touched[identifier]) return;
+      if (!known(identifier) || own(state.touched, identifier) === true) return;
       const touched = { ...state.touched, [identifier]: true };
       set({ touched, errors: mode === 'submit' ? state.errors : checkOne(identifier, state.values) });
     },
@@ -171,39 +180,49 @@ export function createFormController(form: FormDefinition, options: FormControll
         set({ status: 'error' });
         return Promise.resolve(state);
       }
-      controller = new AbortController();
-      const signal = controller.signal;
+      const mine = new AbortController();
+      const own = generation;
+      controller = mine;
+      const signal = mine.signal;
       set({ status: 'submitting' });
-      running = options
+      keySent = true;
+      const current = (): boolean => own === generation;
+      const attempt: Promise<FormState> = options
         .submit(state.values, { honeypot: state.honeypot, idempotencyKey, captchaToken: state.captchaToken, signal })
         .then(
           (result) => {
-            idempotencyKey = createIdempotencyKey();
+            if (!current()) return state;
+            renewKey();
             set({ status: 'success', result, errors: {}, formError: null });
             options.onSuccess?.(result);
             return state;
           },
           (error: unknown) => {
+            if (!current()) return state;
             if (error instanceof FormValidationError) {
               // nothing was stored: the next submit is a new attempt
-              idempotencyKey = createIdempotencyKey();
+              renewKey();
               set({ status: 'error', errors: { ...error.fieldErrors } });
             } else {
-              if (!(error instanceof FormSubmitError) || !error.transient) idempotencyKey = createIdempotencyKey();
+              if (!(error instanceof FormSubmitError) || !error.transient) renewKey();
               set({ status: 'error', formError: formErrorOf(error) });
             }
             return state;
           },
         )
         .finally(() => {
-          running = undefined;
-          controller = undefined;
+          if (running === attempt) running = undefined;
+          if (controller === mine) controller = undefined;
         });
-      return running;
+      running = attempt;
+      return attempt;
     },
     reset() {
+      generation++;
       controller?.abort();
-      idempotencyKey = createIdempotencyKey();
+      controller = undefined;
+      running = undefined;
+      renewKey();
       state = start();
       for (const listener of [...listeners]) listener(state);
     },

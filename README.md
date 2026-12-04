@@ -139,6 +139,7 @@ export const useContact = routeAction$((data, ev) => send(data, ev));
 | `initialValues`, `toCollectionInput`, `toInputValue`, `parseFormData` | values: defaults, the input format of `submitCollection`, posted forms |
 | `inputAttributes`, `inputValue`, `valueFromInput`, `fieldOf` | native inputs for any framework |
 | `HONEYPOT_FIELD`, `honeypotProps()` | the honeypot input |
+| `optionAttributes`, `own`, `integerOf`, `MAX_VALUE_LENGTH` | options of a multiple select; own-property lookups; integers as the kernel reads them; the value cap |
 | `submitCollection(client, options)`, `SUBMIT_COLLECTION` | sends a form (proposed mutation), variables only, never retried |
 | `FormValidationError`, `FormSubmitError`, `mapSubmitError` | typed errors from the server's answer |
 | `createIdempotencyKey()`, `createCollectionSubmitter()` | keys; a submit function for the controller |

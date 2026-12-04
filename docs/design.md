@@ -247,6 +247,24 @@ it), takes them from the application (`pieces: new Set([...])`), or finds out on
 - Peers: `@exponentialcms/client` (required), `zod`, `valibot`, `react`, `vue`, `solid-js` (each optional). No
   runtime dependency. Qwik is structural (no `@builder.io/qwik` import).
 
+### Where the browser's rules differ from the kernel's on purpose
+
+- **Integers**: the kernel removes spaces from a posted number (`postedNumber()`), so `1 000` is 1000; the package
+  does the same (`integerOf()`).
+- **Selections**: the kernel's web form silently drops unknown option ids and keeps the first id of a single
+  select. The package and the proposed piece refuse both (`UNKNOWN_OPTION`, `INVALID_VALUE`): an API caller should
+  learn that its value was not taken rather than have part of it stored.
+- **Countries**: the kernel checks codes against the site's country list; the package checks only the form (two
+  capital letters). The server decides whether the code exists.
+- **Text length**: `ezinformationcollection_attribute.data_text` is a longtext and eztext has no limit; the
+  proposed piece caps every value at 65535 characters (`MAX_VALUE_LENGTH`) so one request cannot carry megabytes,
+  and the package checks the same cap.
+- **Dates**: years 1 to 9999 as PHP's `checkdate()` takes them (no year 0); years 1 to 99 are not read as
+  1901 to 1999.
+- **Idempotency keys**: the proposed piece should bind a key to a hash of the payload (content id and fields), and
+  answer a key sent again with other values as a conflict, not with the first answer. The controller already sends a
+  new key once the values change after a failed attempt.
+
 ### Learned while building
 
 - Zod 4 narrows a refinement whose arrow function TypeScript reads as a type predicate (`(x) => x !== null`), so the

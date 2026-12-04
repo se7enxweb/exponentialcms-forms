@@ -106,7 +106,8 @@ export class FormSubmitError extends Error {
     this.code = code;
     this.retryAfterSeconds = options.retryAfterSeconds;
     this.requestId = options.requestId;
-    this.transient = ['rate_limited', 'network', 'timeout', 'server', 'shield_challenge'].includes(code);
+    // aborted: the request may have reached the site, so the same submission keeps its idempotency key
+    this.transient = ['rate_limited', 'network', 'timeout', 'aborted', 'server', 'shield_challenge'].includes(code);
   }
 }
 
@@ -114,13 +115,14 @@ const FIELD_CODES = new Set<FieldErrorCode>(['REQUIRED', 'TOO_LONG', 'INVALID_EM
 
 function serverFieldErrors(raw: unknown): FieldErrors | undefined {
   if (!Array.isArray(raw)) return undefined;
-  const out: Record<string, FieldError> = {};
+  // a map without a prototype: a field named constructor or __proto__ is a field like any other
+  const out = Object.create(null) as Record<string, FieldError>;
   for (const entry of raw) {
     if (typeof entry !== 'object' || entry === null) continue;
     const { field, code, message } = entry as Record<string, unknown>;
-    if (typeof field !== 'string' || field === '' || field === '__proto__') continue;
+    if (typeof field !== 'string' || field === '' || Object.hasOwn(out, field)) continue;
     const known = typeof code === 'string' && FIELD_CODES.has(code as FieldErrorCode) ? (code as FieldErrorCode) : 'INVALID_VALUE';
-    out[field] ??= { field, code: known, message: typeof message === 'string' ? message.slice(0, 300) : KERNEL_MESSAGES.invalidValue };
+    out[field] = { field, code: known, message: typeof message === 'string' ? message.slice(0, 300) : KERNEL_MESSAGES.invalidValue };
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
@@ -147,7 +149,8 @@ export function mapSubmitError(error: unknown): unknown {
     for (const entry of error.errors) {
       const code = entry.extensions?.code;
       const reason = entry.extensions?.['reason'];
-      if (code === 'VALIDATION' && /submitCollection|CollectionFieldInput|CollectionPayload/.test(entry.message)) {
+      // only the schema not knowing the piece: a value of the wrong type is VALIDATION too, and stays an error
+      if (code === 'VALIDATION' && (/^Cannot query field "submitCollection" on type "Mutation"/.test(entry.message) || /^Unknown type "(CollectionFieldInput|CollectionPayload)"/.test(entry.message))) {
         return new KernelPieceMissingError('submitCollection', 'Sending a form');
       }
       const fields = serverFieldErrors(entry.extensions?.['fieldErrors']);

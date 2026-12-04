@@ -1,7 +1,7 @@
 /** Between field values and native inputs: what an input shows and what an input event means, for every adapter. */
 
 import type { FormField } from './definition.js';
-import type { FieldValue } from './rules.js';
+import { integerOf, type FieldValue } from './rules.js';
 
 /** The part of an input, textarea or select element an event's target has (structural: no DOM types needed). */
 export interface InputTargetLike {
@@ -28,10 +28,8 @@ export function valueFromInput(field: FormField, target: InputTargetLike): Field
   switch (field.kind) {
     case 'checkbox':
       return target.checked === true;
-    case 'integer': {
-      const text = target.value.trim();
-      return text === '' ? null : /^-?[0-9]+$/.test(text) ? Number(text) : Number.NaN;
-    }
+    case 'integer':
+      return integerOf(target.value);
     case 'select':
     case 'country': {
       const chosen = target.selectedOptions ? Array.from(target.selectedOptions, (o) => o.value) : [target.value];
@@ -41,6 +39,23 @@ export function valueFromInput(field: FormField, target: InputTargetLike): Field
     default:
       return target.value;
   }
+}
+
+/**
+ * The attributes of one `<option>` of a select or country field: its value and whether it is chosen. Use it for a
+ * multiple select in frameworks that cannot bind an array to the select itself (Vue, Solid, plain DOM).
+ *
+ * @example
+ * ```ts
+ * import { optionAttributes } from '@exponentialcms/forms';
+ *
+ * optionAttributes(topicsField, [1, 3], 3); // { value: '3', selected: true }
+ * declare const topicsField: import('@exponentialcms/forms').FormField;
+ * ```
+ */
+export function optionAttributes(field: FormField, value: FieldValue | undefined, optionValue: number | string): { value: string; selected: boolean } {
+  const chosen = Array.isArray(value) ? (value as readonly (number | string)[]).map(String) : value === undefined || value === null ? [] : [String(value)];
+  return { value: String(optionValue), selected: (field.kind === 'select' || field.kind === 'country') && chosen.includes(String(optionValue)) };
 }
 
 /**

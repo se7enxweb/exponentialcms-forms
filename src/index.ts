@@ -27,10 +27,13 @@ export {
   KERNEL_MESSAGES,
   characterCount,
   honeypotProps,
+  MAX_VALUE_LENGTH,
   initialValues,
   inputAttributes,
+  integerOf,
   isKernelDate,
   isKernelEmail,
+  own,
   parseFormData,
   toCollectionInput,
   toInputValue,
@@ -54,5 +57,5 @@ export { KERNEL_PIECES, KernelPieceMissingError, detectKernelPieces, requireKern
 export type { KernelPieceName, KernelPieces } from './kernel.js';
 export { controllerFor } from './adapter.js';
 export type { ExponentialFormOptions } from './adapter.js';
-export { inputValue, valueFromInput } from './binding.js';
+export { inputValue, optionAttributes, valueFromInput } from './binding.js';
 export type { InputTargetLike } from './binding.js';

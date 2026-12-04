@@ -8,7 +8,7 @@ import type { FormError } from './controller.js';
 import type { FormDefinition } from './definition.js';
 import type { KernelPieces } from './kernel.js';
 import { KernelPieceMissingError } from './kernel.js';
-import { HONEYPOT_FIELD, KERNEL_MESSAGES, honeypotProps, inputAttributes, parseFormData, validateForm, type FieldError, type FieldErrors, type InputAttributes, type KernelMessages, type PostedForm } from './rules.js';
+import { HONEYPOT_FIELD, KERNEL_MESSAGES, honeypotProps, inputAttributes, own, parseFormData, validateForm, type FieldError, type FieldErrors, type InputAttributes, type KernelMessages, type PostedForm } from './rules.js';
 import { FormSubmitError, FormValidationError, createIdempotencyKey, submitCollection } from './submit.js';
 
 /** The answer of a sent form. */
@@ -196,7 +196,7 @@ export function actionFormError(value: unknown): FormError | null {
 export function fieldAttributes(form: FormDefinition, identifier: string, actionValue?: unknown): InputAttributes & { 'aria-invalid': boolean; 'aria-describedby'?: string } {
   const field = form.fields.find((f) => f.identifier === identifier);
   if (!field) throw new RangeError(`The form ${form.classIdentifier} has no field ${identifier}`);
-  const invalid = fieldErrorsOf(actionValue)[identifier] !== undefined;
+  const invalid = own(fieldErrorsOf(actionValue), identifier) !== undefined;
   return { ...inputAttributes(field), 'aria-invalid': invalid, ...(invalid ? { 'aria-describedby': `exp-${identifier}-error` } : {}) };
 }
 
