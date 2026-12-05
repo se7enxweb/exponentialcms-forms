@@ -3,7 +3,7 @@
  * operations formsDefinition and formsSubmit of @exponentialcms/api). The definition comes from the site at run time
  * (`GET /api/content/v1/forms/forms/{nodeId}`), so no collector list or class description is needed:
  *
- *   import { createFormsApi } from '@exponentialcms/api';
+ *   import { createFormsApi } from '@exponentialcms/api/forms';
  *   import { formFromContract, submitContractForm, validateForm } from '@exponentialcms/forms';
  *
  *   const api = createFormsApi({ baseUrl: 'https://www.example.com' });
@@ -182,7 +182,7 @@ const CODES = new Set(['invalid', 'unknown_field', 'not_api_submittable', 'alrea
  *
  * @example
  * ```ts
- * import { createFormsApi } from '@exponentialcms/api';
+ * import { createFormsApi } from '@exponentialcms/api/forms';
  * import { submitContractForm } from '@exponentialcms/forms';
  * declare const form: import('@exponentialcms/forms').FormDefinition;
  *
