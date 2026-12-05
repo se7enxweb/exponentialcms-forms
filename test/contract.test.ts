@@ -61,6 +61,9 @@ test('submitContractForm: a success, and the problems of the site mapped without
   const invalid = await submitContractForm(failing(422, { code: 'invalid', errors: [{ field: 'email', message: 'The email address is not valid.' }, { field: 'nope', message: 'x' }] }), 60, form, {});
   assert.deepEqual(invalid, { ok: false, code: 'invalid', status: 422, fieldErrors: [{ field: 'email', code: 'INVALID_VALUE', message: 'The email address is not valid.' }] });
   assert.equal((await submitContractForm(failing(409, { code: 'not_api_submittable' }), 60, form, {})).ok === false && 'not_api_submittable', 'not_api_submittable');
+  // a field the site does not offer (hidden after the form was read): UNKNOWN_FIELD, a fixed message, only the form's fields
+  const unknown = await submitContractForm(failing(422, { code: 'unknown_field', errors: [{ field: 'email', message: 'x-zz9' }, { field: 'recipient', message: 'y' }] }), 60, form, {});
+  assert.deepEqual(unknown, { ok: false, code: 'unknown_field', status: 422, fieldErrors: [{ field: 'email', code: 'UNKNOWN_FIELD', message: 'This field cannot be sent any more: please reload the page.' }] });
   const limited = await submitContractForm(failing(429, { code: 'rate_limited' }), 60, form, {});
   assert.equal(limited.ok ? '' : limited.code, 'rate_limited');
   const strange = await submitContractForm(failing(500, { code: 'something' }), 60, form, {});

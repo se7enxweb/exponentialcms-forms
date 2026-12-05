@@ -158,9 +158,12 @@ export type ContractSubmitResult =
   | {
       ok: false;
       /** The problem code of the site, or `network` when no answer came. */
-      code: 'invalid' | 'not_api_submittable' | 'already_submitted' | 'unauthorized' | 'forbidden' | 'not_found' | 'rate_limited' | 'bad_request' | 'network' | 'error';
+      code: 'invalid' | 'unknown_field' | 'not_api_submittable' | 'already_submitted' | 'unauthorized' | 'forbidden' | 'not_found' | 'rate_limited' | 'bad_request' | 'network' | 'error';
       status: number;
-      /** For `invalid`: the refused fields with the site's message (never a value). */
+      /**
+       * For `invalid`: the refused fields with the site's message; for `unknown_field`: the fields of this form the site
+       * does not offer any more (UNKNOWN_FIELD, a fixed message). Only fields of the form, never a value.
+       */
       fieldErrors: FieldError[];
     };
 
@@ -169,11 +172,13 @@ export interface ContractFormsApi {
   formsSubmit(params: { nodeId: number; values: Record<string, unknown> }, options?: { signal?: AbortSignal }): Promise<{ collectionId: number; handling: string; mailSent: boolean }>;
 }
 
-const CODES = new Set(['invalid', 'not_api_submittable', 'already_submitted', 'unauthorized', 'forbidden', 'not_found', 'rate_limited', 'bad_request']);
+const CODES = new Set(['invalid', 'unknown_field', 'not_api_submittable', 'already_submitted', 'unauthorized', 'forbidden', 'not_found', 'rate_limited', 'bad_request']);
 
 /**
  * Submits a form with formsSubmit and maps the answer: a success, or the problem's code with the refused fields (422
- * `invalid`: each with code INVALID_VALUE and the datatype's message of the site).
+ * `invalid`: each with code INVALID_VALUE and the datatype's message of the site; 422 `unknown_field`, a field the site
+ * does not offer any more, for example one it hid after the form was read: UNKNOWN_FIELD with a fixed message). A field
+ * the site names that is not in the form is left out.
  *
  * @example
  * ```ts
@@ -203,7 +208,8 @@ export async function submitContractForm(api: ContractFormsApi, nodeId: number, 
       const field = (entry as Record<string, unknown>)['field'];
       const message = (entry as Record<string, unknown>)['message'];
       if (typeof field !== 'string' || !known.has(field)) continue;
-      fieldErrors.push({ field, code: 'INVALID_VALUE', message: typeof message === 'string' ? message : 'The value is not valid.' });
+      if (code === 'unknown_field') fieldErrors.push({ field, code: 'UNKNOWN_FIELD', message: 'This field cannot be sent any more: please reload the page.' });
+      else fieldErrors.push({ field, code: 'INVALID_VALUE', message: typeof message === 'string' ? message : 'The value is not valid.' });
     }
     return { ok: false, code, status, fieldErrors };
   }

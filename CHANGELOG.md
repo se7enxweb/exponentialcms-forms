@@ -2,6 +2,9 @@
 
 ## 1.0.0 (not released yet)
 
+- Updated: `submitContractForm` maps 422 `unknown_field` of `formsSubmit` (a field the site does not offer, refused
+  since the fix of kernel PR #419): code `unknown_field`, and `UNKNOWN_FIELD` with a fixed message for each field of the
+  form the site names; a field that is not in the form is left out, and no value is repeated.
 - Added: forms on the API contract's feature set `forms` (kernel PR #419): `formFromContract` (the fields of
   `formsDefinition` it can send; no form when the site says `apiSubmittable: false`, a required field cannot be sent or
   the app hides it), `toContractValues` and `submitContractForm` (the answer of `formsSubmit` mapped: 422 `invalid`

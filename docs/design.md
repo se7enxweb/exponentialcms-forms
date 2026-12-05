@@ -192,10 +192,12 @@ How this package follows it (`src/contract.ts`):
 
 What the contract does not have, so an app (or a server handler of it) keeps doing it: the honeypot, idempotency keys,
 the per-visitor limits (the contract has the API's rate limits per caller; a server handler is one caller), a
-captcha, `redirectUrl`. 422 `invalid` carries the datatype's message, not one of the codes above. Contract details
-found while aligning, sent to the kernel PR: `formsSubmit` lists neither 409 nor 422 among its responses, the
-`Problem.code` enum lacks `invalid`, `not_api_submittable` and `already_submitted`, and `collect()` accepts a value
-for a collector field the definition hides (a hidden optional recipient could be set through the API).
+captcha, `redirectUrl`. 422 `invalid` carries the datatype's message, not one of the codes above. The contract
+details found while aligning are fixed in the kernel PR (@exponentialcms/api dab502b): `formsSubmit` lists 401, 403,
+404, 409 (`not_api_submittable`, `already_submitted`) and 422 (`invalid`, `unknown_field`), `Problem.code` has those
+codes and `Problem` has `errors[]`, and a value for any field the definition does not offer (a hidden recipient too)
+is refused with 422 `unknown_field` before anything is stored or mailed. `submitContractForm` maps it to
+`UNKNOWN_FIELD` for the form's own fields (one the site hid after the form was read) and never repeats a value.
 
 ## 4. Missing kernel pieces (proposed; the kernel is not changed by this package)
 
