@@ -55,6 +55,8 @@ export { createFormController } from './controller.js';
 export type { FormController, FormControllerOptions, FormError, FormState, FormStatus, ValidateMode } from './controller.js';
 export { KERNEL_PIECES, KernelPieceMissingError, detectKernelPieces, requireKernelPiece } from './kernel.js';
 export type { KernelPieceName, KernelPieces } from './kernel.js';
+export { formFromContract, submitContractForm, toContractValues } from './contract.js';
+export type { ContractFormDefinition, ContractFormField, ContractFormOptions, ContractFormRefusal, ContractFormsApi, ContractSubmitResult } from './contract.js';
 export { controllerFor } from './adapter.js';
 export type { ExponentialFormOptions } from './adapter.js';
 export { inputValue, optionAttributes, valueFromInput } from './binding.js';

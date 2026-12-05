@@ -2,6 +2,10 @@
 
 ## 1.0.0 (not released yet)
 
+- Added: forms on the API contract's feature set `forms` (kernel PR #419): `formFromContract` (the fields of
+  `formsDefinition` it can send; no form when the site says `apiSubmittable: false`, a required field cannot be sent or
+  the app hides it), `toContractValues` and `submitContractForm` (the answer of `formsSubmit` mapped: 422 `invalid`
+  with field errors that never carry a value, 409 `not_api_submittable` and `already_submitted`, 401, 403, 404, 429).
 - Added: form definitions from the description of the content classes (`formFromClass`, `formsFromDescription`):
   collector fields only, a kind per datatype, constraints, options, defaults, captcha, warnings for what is left out;
   `STOCK_COLLECTORS` for the stock `feedback_form` on kernels that do not name collectors.

@@ -166,6 +166,37 @@ to show them. File uploads cannot be collected by the kernel at all.
 | Keys in browsers | The browser submits anonymously; a key with `graphql:write` never goes into client code (the server handler does not need one either). |
 | Hidden content | The piece checks `content/read` on the object (and the new `content/collect` policy), so a draft, a hidden node or a section the visitor may not read cannot be posted to. |
 
+## 3a. The API contract's feature set `forms` (kernel PR se7enxweb/exponential#419)
+
+The kernel's answer to pieces 1 and 4 below is the feature set `forms` of the API contract, not `submitCollection`:
+`formsDefinition` (`GET /api/content/v1/forms/forms/{nodeId}`: name, `anonymous`, `handling`, the fields with
+`supported` and `choices`, the JSON Schema of `values`, and `apiSubmittable`) and `formsSubmit` (`POST
+.../submissions` with `{values: {identifier: value}}`; text, numbers, booleans and choice ids). It runs the same code
+as the form view (collect.ini, the datatypes' validation, the collector's mail). The fields graphql.ini
+`HiddenFieldList[]` and `HiddenDatatypeList[]` hide are left out of the definition; when a required one is hidden the
+definition says `apiSubmittable: false` and `formsSubmit` answers 409 `not_api_submittable`.
+
+How this package follows it (`src/contract.ts`):
+
+- `formFromContract(definition, { hiddenFields })` gives a `FormDefinition` of the fields it can send, or null (fail
+  closed) when the form is not apiSubmittable, a required field has a datatype the package does not send yet
+  (`unsupported_required`: `ezfloat`, which has no kind of its own yet, and every `supported: false` field), or the
+  app hides a required field itself (`hidden_required`). Optional fields of those kinds are left out. It never adds a
+  field the definition leaves out.
+- `toContractValues(form, values)` writes the contract's value format; `submitContractForm(api, nodeId, form,
+  values)` maps the answer: success (`collectionId`, `handling`, `mailSent`), or the problem's `code`
+  (`invalid` with `fieldErrors` of code `INVALID_VALUE` and the site's message, `not_api_submittable`,
+  `already_submitted`, `unauthorized`, `forbidden`, `not_found`, `rate_limited`, `bad_request`, `network`).
+- The client rules (`validateForm`, codes `REQUIRED`, `INVALID_EMAIL` ...) still run first, in the browser or on the
+  server, so most refusals never reach the site.
+
+What the contract does not have, so an app (or a server handler of it) keeps doing it: the honeypot, idempotency keys,
+the per-visitor limits (the contract has the API's rate limits per caller; a server handler is one caller), a
+captcha, `redirectUrl`. 422 `invalid` carries the datatype's message, not one of the codes above. Contract details
+found while aligning, sent to the kernel PR: `formsSubmit` lists neither 409 nor 422 among its responses, the
+`Problem.code` enum lacks `invalid`, `not_api_submittable` and `already_submitted`, and `collect()` accepts a value
+for a collector field the definition hides (a hidden optional recipient could be set through the API).
+
 ## 4. Missing kernel pieces (proposed; the kernel is not changed by this package)
 
 All of them fit the schema extension mechanism; the first could ship as a kernel extension class like

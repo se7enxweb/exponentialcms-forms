@@ -107,6 +107,31 @@ Options: `honeypot`, `captchaToken`, `idempotencyKey`, `language`, `csrfToken` (
 `signal`, `pieces` (fail before sending when the site lacks the piece), `validate: false` (leave all checks to the
 server), `messages`.
 
+### 5a. Sending through the API contract (feature set `forms`)
+
+A site with the feature set `forms` (kernel PR #419, `[ApiOperationSettings] EnabledSetList[]=forms`) answers the
+definition of a form at run time, so nothing is generated. Render only what `formFromContract` gives; it gives no
+form when the site says `apiSubmittable: false` (a required field is hidden from the API) and never a field the
+definition leaves out:
+
+```ts
+import { createFormsApi } from '@exponentialcms/api';
+import { formFromContract, parseFormData, submitContractForm, validateForm } from '@exponentialcms/forms';
+
+const api = createFormsApi({ baseUrl: process.env.EXPONENTIAL_URL }); // on the server; no key needed to submit
+const { form } = formFromContract(await api.formsDefinition({ nodeId: 60 }));
+if (form) {
+  const { values, honeypot } = parseFormData(form, await request.formData());
+  const errors = validateForm(form, values);
+  if (honeypot === '' && Object.keys(errors).length === 0) {
+    const answer = await submitContractForm(api, 60, form, values); // ok, or code + fieldErrors (never a value)
+  }
+}
+```
+
+The contract has no honeypot, idempotency key or per-visitor limit: a server handler keeps those (the full-stack
+starters of create-exponentialcms `--forms` do). See docs/design.md, section 3a.
+
 ## 6. The form controller
 
 `createFormController(form, { submit, initialValues, validateOn, messages, onSuccess })` keeps one immutable state
