@@ -5,6 +5,21 @@
 The first release on npm. The GitHub tag v1.0.0 marks an earlier state of this work and was never published
 to npm; everything since the start of the package is listed here.
 
+- Added: `npm run docs:api` writes docs/api-reference.md from the TSDoc of every entry point (`.`, `./generate`,
+  `./react`, `./vue`, `./solid`, `./qwik`); every export has a summary and a type-checked example, and
+  `npm run docs:check` type-checks every TypeScript block of the README and docs/ against the built package.
+- Updated: the README follows the package standard (install with peers, quick start, API reference, configuration,
+  errors, runtime compatibility, security, related packages, documentation); the doc examples compile.
+- Updated: what a site needs is said as "Exponential 6.0.15 or later (main)" with the feature set `forms` of the API
+  contract, switched on with `rest.ini [ApiOperationSettings] EnabledSetList[]=forms`, instead of kernel pull request
+  numbers (README, docs, source comments).
+- Added: runtime cases (test/runtime/cases.mjs) run in Node.js, Bun, Deno and workerd by CI against an echo server:
+  the kernel rules, posted `FormData`, idempotency keys, sending through the client (variables only, never retried,
+  `AbortSignal`), the form controller and the Qwik action.
+- Updated: CI runs the runtime matrix, and the release gates block a merge.
+- Updated: the development pin of `@exponentialcms/client` follows its main branch, whose fetch is called as a plain
+  function: the old pin called the runtime's fetch as a method of the client, which workerd refuses ("Illegal
+  invocation"), so every send failed there as `network`. The forms code itself calls no stored fetch as a method.
 - Updated: The license expression is `MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later`, in that order everywhere.
   LICENSING.md explains the choice, the texts are in the root (LICENSE-*) and in LICENSES/ with REUSE.toml, so
   GitHub and npm both detect the licenses.
