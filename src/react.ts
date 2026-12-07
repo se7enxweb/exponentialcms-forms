@@ -10,7 +10,18 @@ import type { FormController, FormState } from './controller.js';
 import type { FormDefinition } from './definition.js';
 import { HONEYPOT_FIELD, honeypotProps, inputAttributes, own, type FieldValue, type InputAttributes } from './rules.js';
 
-/** The props of a field's input, textarea or select. */
+/**
+ * The props of a field's input, textarea or select.
+ *
+ * @example
+ * ```ts
+ * import type { ReactFieldProps } from '@exponentialcms/forms/react';
+ *
+ * function describe(props: ReactFieldProps): string {
+ *   return `${props.name}${props['aria-invalid'] ? ' (invalid)' : ''}`;
+ * }
+ * ```
+ */
 export type ReactFieldProps = InputAttributes & {
   value?: string | string[];
   checked?: boolean;
@@ -20,7 +31,18 @@ export type ReactFieldProps = InputAttributes & {
   'aria-describedby'?: string;
 };
 
-/** What {@link useExponentialForm} returns. */
+/**
+ * What {@link useExponentialForm} returns.
+ *
+ * @example
+ * ```ts
+ * import { useExponentialForm, type ReactExponentialForm } from '@exponentialcms/forms/react';
+ *
+ * function useContact(): ReactExponentialForm {
+ *   return useExponentialForm(feedbackFormForm, { client, contentId: 142 });
+ * }
+ * ```
+ */
 export interface ReactExponentialForm {
   state: FormState;
   controller: FormController;
@@ -47,7 +69,7 @@ export interface ReactExponentialForm {
  * ```tsx
  * import { createClient } from '@exponentialcms/client';
  * import { useExponentialForm } from '@exponentialcms/forms/react';
- * import { feedbackFormForm } from './forms/forms.js';
+ * // feedbackFormForm: from src/forms/forms.ts, written by exponential-forms
  *
  * const client = createClient({ url: 'https://www.example.com' });
  *

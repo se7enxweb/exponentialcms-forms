@@ -5,13 +5,41 @@
 
 import type { FieldKind, FormDefinition, FormField } from './definition.js';
 
-/** The value of a field: text kinds a string, integer a number (null: empty), checkbox a boolean, select option ids, country codes. */
+/**
+ * The value of a field: text kinds a string, integer a number (null: empty), checkbox a boolean, select option ids, country codes.
+ *
+ * @example
+ * ```ts
+ * import type { FieldValue } from '@exponentialcms/forms';
+ *
+ * const answers: FieldValue[] = ['ada@example.com', 42, true, [2, 5], ['DE', 'NO'], null];
+ * ```
+ */
 export type FieldValue = string | number | boolean | null | readonly number[] | readonly string[];
 
-/** The values of a form by field identifier. */
+/**
+ * The values of a form by field identifier.
+ *
+ * @example
+ * ```ts
+ * import { validateForm, type FormValues } from '@exponentialcms/forms';
+ *
+ * const entered: FormValues = { email: 'ada@example.com', age: 42, newsletter: true, topics: [2, 5] };
+ * const errors = validateForm(form, entered);
+ * ```
+ */
 export type FormValues = Readonly<Record<string, FieldValue>>;
 
-/** Why a field is refused: the codes the proposed `submitCollection` answers in `extensions.fieldErrors`. */
+/**
+ * Why a field is refused: the codes the proposed `submitCollection` answers in `extensions.fieldErrors`.
+ *
+ * @example
+ * ```ts
+ * import { validateForm, type FieldErrorCode } from '@exponentialcms/forms';
+ *
+ * const codes: FieldErrorCode[] = Object.values(validateForm(form, values)).map((e) => e.code);
+ * ```
+ */
 export type FieldErrorCode =
   | 'REQUIRED'
   | 'TOO_LONG'
@@ -25,7 +53,18 @@ export type FieldErrorCode =
   | 'NOT_COLLECTOR'
   | 'CAPTCHA';
 
-/** A refused field: its identifier, the code and a message for the visitor. Never the value. */
+/**
+ * A refused field: its identifier, the code and a message for the visitor. Never the value.
+ *
+ * @example
+ * ```ts
+ * import { fieldOf, validateField, type FieldError } from '@exponentialcms/forms';
+ *
+ * const email = fieldOf(form, 'email');
+ * const error: FieldError | undefined = email ? validateField(email, 'not an address') : undefined;
+ * console.log(error?.code, error?.message); // INVALID_EMAIL, and the kernel's message
+ * ```
+ */
 export interface FieldError {
   readonly field: string;
   readonly code: FieldErrorCode;
@@ -47,7 +86,17 @@ export function own<T>(record: Readonly<Record<string, T>>, key: string): T | un
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
-/** Field errors by field identifier (`captcha` for the captcha). */
+/**
+ * Field errors by field identifier (`captcha` for the captcha).
+ *
+ * @example
+ * ```ts
+ * import { validateForm, type FieldErrors } from '@exponentialcms/forms';
+ *
+ * const errors: FieldErrors = validateForm(form, values);
+ * for (const [field, error] of Object.entries(errors)) console.log(field, error.message);
+ * ```
+ */
 export type FieldErrors = Readonly<Record<string, FieldError>>;
 
 /**
@@ -81,12 +130,31 @@ export const KERNEL_MESSAGES = {
   captcha: 'The captcha was not solved.',
 };
 
+/**
+ * The messages of the browser's check by name (the type of {@link KERNEL_MESSAGES}): replace them for another language.
+ *
+ * @example
+ * ```ts
+ * import { KERNEL_MESSAGES, validateForm, type KernelMessages } from '@exponentialcms/forms';
+ *
+ * const french: KernelMessages = { ...KERNEL_MESSAGES, required: 'Ce champ est obligatoire.' };
+ * const errors = validateForm(form, values, french);
+ * ```
+ */
 export type KernelMessages = typeof KERNEL_MESSAGES;
 
 const INT_MIN = -2147483648;
 /**
  * The most characters one value may have: the cap of the proposed submitCollection (the kernel's column is a
  * longtext; the API piece caps each value so one request cannot carry megabytes).
+ *
+ * @example
+ * ```ts
+ * import { MAX_VALUE_LENGTH, characterCount } from '@exponentialcms/forms';
+ *
+ * const tooLong = characterCount(message) > MAX_VALUE_LENGTH;
+ * declare const message: string;
+ * ```
  */
 export const MAX_VALUE_LENGTH = 65535;
 const INT_MAX = 2147483647;
@@ -298,6 +366,15 @@ export function initialValues(form: FormDefinition): Record<string, FieldValue> 
 /**
  * An integer as the kernel reads a posted one: spaces removed (`1 000` is 1000); null when empty, NaN when it is no
  * integer (so the check says so).
+ *
+ * @example
+ * ```ts
+ * import { integerOf } from '@exponentialcms/forms';
+ *
+ * integerOf('1 000'); // 1000
+ * integerOf(''); // null
+ * integerOf('1.5'); // NaN: the check answers NOT_INTEGER
+ * ```
  */
 export function integerOf(text: string | undefined): number | null {
   const compact = (text ?? '').replace(/ /g, '');
@@ -348,7 +425,16 @@ export function toInputValue(field: FormField, value: FieldValue | undefined): s
   }
 }
 
-/** A field value of `submitCollection`. */
+/**
+ * A field value of `submitCollection`.
+ *
+ * @example
+ * ```ts
+ * import { toCollectionInput, type CollectionFieldInput } from '@exponentialcms/forms';
+ *
+ * const fields: CollectionFieldInput[] = toCollectionInput(form, values); // [{ identifier: 'email', value: 'ada@example.com' }, ...]
+ * ```
+ */
 export interface CollectionFieldInput {
   identifier: string;
   value: string;
@@ -370,7 +456,17 @@ export function toCollectionInput(form: FormDefinition, values: FormValues): Col
   return form.fields.filter((f) => f.kind !== 'unsupported').map((f) => ({ identifier: f.identifier, value: toInputValue(f, own(values, f.identifier)) }));
 }
 
-/** What a posted form holds: a `FormData`, `URLSearchParams`, or a plain object (Qwik's parsed form data). */
+/**
+ * What a posted form holds: a `FormData`, `URLSearchParams`, or a plain object (Qwik's parsed form data).
+ *
+ * @example
+ * ```ts
+ * import { parseFormData, type PostedForm } from '@exponentialcms/forms';
+ *
+ * const posted: PostedForm = await request.formData();
+ * const { values: received, honeypot } = parseFormData(form, posted);
+ * ```
+ */
 export type PostedForm = FormData | URLSearchParams | Readonly<Record<string, unknown>>;
 
 function postedAll(form: PostedForm, name: string): string[] {
@@ -429,6 +525,13 @@ export function parseFormData(form: FormDefinition, posted: PostedForm, honeypot
 /**
  * The name of the honeypot field: a text field a person never sees or fills. A bot that fills it is answered as a
  * person is, and nothing is stored (by the proposed `submitCollection`).
+ *
+ * @example
+ * ```ts
+ * import { HONEYPOT_FIELD } from '@exponentialcms/forms';
+ *
+ * const filled = (await request.formData()).get(HONEYPOT_FIELD); // a person leaves it empty
+ * ```
  */
 export const HONEYPOT_FIELD = 'exp_hp_website';
 
@@ -461,7 +564,17 @@ export function honeypotProps(name = HONEYPOT_FIELD): {
   };
 }
 
-/** The HTML attributes a field's input carries (type, required, limits), framework-neutral. */
+/**
+ * The HTML attributes a field's input carries (type, required, limits), framework-neutral.
+ *
+ * @example
+ * ```ts
+ * import { fieldOf, inputAttributes, type InputAttributes } from '@exponentialcms/forms';
+ *
+ * const email = fieldOf(form, 'email');
+ * const attributes: InputAttributes | undefined = email ? inputAttributes(email) : undefined; // { name: 'email', id: 'exp-email', type: 'email', ... }
+ * ```
+ */
 export interface InputAttributes {
   name: string;
   id: string;

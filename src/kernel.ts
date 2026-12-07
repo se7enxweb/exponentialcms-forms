@@ -7,7 +7,16 @@
 
 import type { ExponentialClient } from '@exponentialcms/client';
 
-/** The missing pieces, with the API proposed for each. */
+/**
+ * The missing pieces, with the API proposed for each.
+ *
+ * @example
+ * ```ts
+ * import { KERNEL_PIECES } from '@exponentialcms/forms';
+ *
+ * console.log(KERNEL_PIECES.classCollectors); // the proposed API of the piece
+ * ```
+ */
 export const KERNEL_PIECES = {
   submitCollection:
     'submitCollection(contentId: Int!, fields: [CollectionFieldInput!]!, language: String, honeypot: String, captchaToken: String, idempotencyKey: String): CollectionPayload, open to anonymous callers (anonymousMutationFields), policy content/collect',
@@ -17,10 +26,29 @@ export const KERNEL_PIECES = {
   trustedProxy: 'a key scope collect:proxy that lets a server-side form handler pass the visitor address (X-Forwarded-For) for the per-caller limits',
 } as const;
 
-/** The name of a missing kernel piece. */
+/**
+ * The name of a missing kernel piece.
+ *
+ * @example
+ * ```ts
+ * import type { KernelPieceName } from '@exponentialcms/forms';
+ *
+ * const needed: KernelPieceName[] = ['classCollectors', 'fieldConstraints'];
+ * ```
+ */
 export type KernelPieceName = keyof typeof KERNEL_PIECES;
 
-/** The pieces a site offers (from {@link detectKernelPieces}, or set by hand once the kernel ships one). */
+/**
+ * The pieces a site offers (from {@link detectKernelPieces}, or set by hand once the kernel ships one).
+ *
+ * @example
+ * ```ts
+ * import { submitCollection, type KernelPieces } from '@exponentialcms/forms';
+ *
+ * const pieces: KernelPieces = new Set(['submitCollection']); // what you know the site offers
+ * await submitCollection(client, { contentId: 142, form, values, pieces });
+ * ```
+ */
 export type KernelPieces = ReadonlySet<KernelPieceName>;
 
 /**

@@ -25,7 +25,18 @@ const USAGE = `Usage: exponential-forms (--url <site> | --input <file.json>) --o
   --check                    exit 1 when a file in --out differs from what would be written (CI)
   --help`;
 
-/** Where the CLI writes, and what it reads besides files. */
+/**
+ * Where the CLI writes, and what it reads besides files.
+ *
+ * @example
+ * ```ts
+ * import { runCli, type CliIo } from '@exponentialcms/forms/generate';
+ *
+ * const output: string[] = [];
+ * const io: CliIo = { stdout: (text) => output.push(text), stderr: (text) => output.push(text), env: {} };
+ * const code = await runCli(['--input', 'classes.json', '--out', 'src/forms', '--check'], io);
+ * ```
+ */
 export interface CliIo {
   stdout: (text: string) => void;
   stderr: (text: string) => void;

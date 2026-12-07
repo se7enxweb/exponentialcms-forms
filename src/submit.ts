@@ -18,7 +18,16 @@ import type { FormDefinition } from './definition.js';
 import { KernelPieceMissingError, requireKernelPiece, type KernelPieces } from './kernel.js';
 import { KERNEL_MESSAGES, toCollectionInput, validateForm, type FieldError, type FieldErrorCode, type FieldErrors, type FormValues, type KernelMessages } from './rules.js';
 
-/** The document of the proposed mutation, with its operation name (a request shield rule can match it). */
+/**
+ * The document of the proposed mutation, with its operation name (a request shield rule can match it).
+ *
+ * @example
+ * ```ts
+ * import { SUBMIT_COLLECTION, toCollectionInput } from '@exponentialcms/forms';
+ *
+ * await client.request(SUBMIT_COLLECTION, { contentId: 142, fields: toCollectionInput(form, values) }, { mutation: true });
+ * ```
+ */
 export const SUBMIT_COLLECTION = `mutation SubmitCollection($contentId: Int!, $fields: [CollectionFieldInput!]!, $language: String, $honeypot: String, $captchaToken: String, $idempotencyKey: String) {
   submitCollection(contentId: $contentId, fields: $fields, language: $language, honeypot: $honeypot, captchaToken: $captchaToken, idempotencyKey: $idempotencyKey) {
     status
@@ -27,7 +36,17 @@ export const SUBMIT_COLLECTION = `mutation SubmitCollection($contentId: Int!, $f
   }
 }`;
 
-/** What the site did with a form. */
+/**
+ * What the site did with a form.
+ *
+ * @example
+ * ```ts
+ * import { submitCollection, type SubmitResult } from '@exponentialcms/forms';
+ *
+ * const result: SubmitResult = await submitCollection(client, { contentId: 142, form, values });
+ * if (result.redirectUrl) location.assign(result.redirectUrl);
+ * ```
+ */
 export interface SubmitResult {
   /** COLLECTED: stored; UPDATED: the caller's earlier answer was replaced. */
   status: 'COLLECTED' | 'UPDATED';
@@ -63,7 +82,18 @@ export class FormValidationError extends Error {
   }
 }
 
-/** Why a form could not be sent, other than its fields. */
+/**
+ * Why a form could not be sent, other than its fields.
+ *
+ * @example
+ * ```ts
+ * import type { FormSubmitErrorCode } from '@exponentialcms/forms';
+ *
+ * function advice(code: FormSubmitErrorCode): string {
+ *   return code === 'rate_limited' ? 'Please wait a minute.' : code === 'shield_challenge' ? 'Please reload the page.' : 'Please try again.';
+ * }
+ * ```
+ */
 export type FormSubmitErrorCode =
   | 'rate_limited'
   | 'anonymous_not_allowed'
@@ -209,7 +239,17 @@ export function createIdempotencyKey(): string {
   return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** Options of {@link submitCollection}. */
+/**
+ * Options of {@link submitCollection}.
+ *
+ * @example
+ * ```ts
+ * import { createIdempotencyKey, submitCollection, type SubmitCollectionOptions } from '@exponentialcms/forms';
+ *
+ * const options: SubmitCollectionOptions = { contentId: 142, form, values, idempotencyKey: createIdempotencyKey() };
+ * const result = await submitCollection(client, options);
+ * ```
+ */
 export interface SubmitCollectionOptions {
   /** The content object id of the form (the object of a collector class). */
   contentId: number;
@@ -296,7 +336,18 @@ export async function submitCollection(client: Pick<ExponentialClient, 'request'
   };
 }
 
-/** What the controller passes to a submit function besides the values. */
+/**
+ * What the controller passes to a submit function besides the values.
+ *
+ * @example
+ * ```ts
+ * import type { SubmitExtras } from '@exponentialcms/forms';
+ *
+ * function headersFor(extras: SubmitExtras): Record<string, string> {
+ *   return { 'Idempotency-Key': extras.idempotencyKey };
+ * }
+ * ```
+ */
 export interface SubmitExtras {
   honeypot: string;
   idempotencyKey: string;
@@ -304,10 +355,40 @@ export interface SubmitExtras {
   signal: AbortSignal | undefined;
 }
 
-/** A function that sends a form's values (what the adapters call). */
+/**
+ * A function that sends a form's values (what the adapters call).
+ *
+ * @example
+ * ```ts
+ * import { createFormController, type SubmitFunction } from '@exponentialcms/forms';
+ *
+ * // a form sent to a route of your own application instead of submitCollection
+ * const submit: SubmitFunction = async (entered, extras) => {
+ *   const response = await fetch('/api/contact', {
+ *     method: 'POST',
+ *     headers: { 'Content-Type': 'application/json', 'Idempotency-Key': extras.idempotencyKey },
+ *     body: JSON.stringify({ values: entered, honeypot: extras.honeypot }),
+ *     ...(extras.signal ? { signal: extras.signal } : {}),
+ *   });
+ *   if (!response.ok) throw new Error(`the server answered ${response.status}`);
+ *   return { status: 'COLLECTED', collectionId: null, redirectUrl: null };
+ * };
+ * const controller = createFormController(form, { submit });
+ * ```
+ */
 export type SubmitFunction = (values: FormValues, extras: SubmitExtras) => Promise<SubmitResult>;
 
-/** Options of {@link createCollectionSubmitter}. */
+/**
+ * Options of {@link createCollectionSubmitter}.
+ *
+ * @example
+ * ```ts
+ * import { createCollectionSubmitter, type CollectionSubmitterOptions } from '@exponentialcms/forms';
+ *
+ * const options: CollectionSubmitterOptions = { contentId: 142, form, language: 'eng-GB' };
+ * const submit = createCollectionSubmitter(client, options);
+ * ```
+ */
 export interface CollectionSubmitterOptions {
   contentId: number;
   form: FormDefinition;

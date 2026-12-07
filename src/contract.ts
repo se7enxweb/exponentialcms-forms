@@ -19,7 +19,17 @@
 import type { FieldKind, FormDefinition, FormField } from './definition.js';
 import { own, type FieldError, type FieldValue, type FormValues } from './rules.js';
 
-/** A field of formsDefinition (FormsField of the contract). */
+/**
+ * A field of formsDefinition (FormsField of the contract).
+ *
+ * @example
+ * ```ts
+ * import type { ContractFormField } from '@exponentialcms/forms';
+ *
+ * const unsupported = definition.fields.filter((f: ContractFormField) => !f.supported).map((f) => f.identifier);
+ * declare const definition: import('@exponentialcms/forms').ContractFormDefinition;
+ * ```
+ */
 export interface ContractFormField {
   identifier: string;
   name: string;
@@ -31,7 +41,18 @@ export interface ContractFormField {
   choices: readonly { id: number; value: string }[];
 }
 
-/** The answer of formsDefinition (FormsDefinition of the contract), as far as forms reads it. */
+/**
+ * The answer of formsDefinition (FormsDefinition of the contract), as far as forms reads it.
+ *
+ * @example
+ * ```ts
+ * import { formFromContract, type ContractFormDefinition } from '@exponentialcms/forms';
+ *
+ * const response = await fetch('https://www.example.com/api/content/v1/forms/forms/60');
+ * const definition = (await response.json()) as ContractFormDefinition;
+ * const { form: contact, reason } = formFromContract(definition);
+ * ```
+ */
 export interface ContractFormDefinition {
   nodeId: number;
   objectId: number;
@@ -46,10 +67,32 @@ export interface ContractFormDefinition {
   fields: readonly ContractFormField[];
 }
 
-/** Why formFromContract gives no form. */
+/**
+ * Why formFromContract gives no form.
+ *
+ * @example
+ * ```ts
+ * import { formFromContract, type ContractFormRefusal } from '@exponentialcms/forms';
+ *
+ * const { form: contact, reason } = formFromContract(definition);
+ * const why: ContractFormRefusal | null = reason; // 'not_api_submittable', 'unsupported_required' or 'hidden_required'
+ * declare const definition: import('@exponentialcms/forms').ContractFormDefinition;
+ * ```
+ */
 export type ContractFormRefusal = 'not_api_submittable' | 'unsupported_required' | 'hidden_required';
 
-/** Options of {@link formFromContract}. */
+/**
+ * Options of {@link formFromContract}.
+ *
+ * @example
+ * ```ts
+ * import { formFromContract, type ContractFormOptions } from '@exponentialcms/forms';
+ *
+ * const options: ContractFormOptions = { hiddenFields: ['feedback_form/recipient'] };
+ * const { form: contact } = formFromContract(definition, options);
+ * declare const definition: import('@exponentialcms/forms').ContractFormDefinition;
+ * ```
+ */
 export interface ContractFormOptions {
   /**
    * Fields the app never renders, `<class>/<attribute>` or `*\/<attribute>` (as graphql.ini HiddenFieldList[]): a
@@ -153,7 +196,18 @@ export function toContractValues(form: FormDefinition, values: FormValues): Reco
   return out;
 }
 
-/** The answer of {@link submitContractForm}. */
+/**
+ * The answer of {@link submitContractForm}.
+ *
+ * @example
+ * ```ts
+ * import { submitContractForm, type ContractSubmitResult } from '@exponentialcms/forms';
+ *
+ * const answer: ContractSubmitResult = await submitContractForm(api, 60, form, values);
+ * if (answer.ok) console.log(answer.collectionId);
+ * else console.log(answer.code, answer.fieldErrors.map((e) => e.field));
+ * ```
+ */
 export type ContractSubmitResult =
   | { ok: true; collectionId: number; handling: string; mailSent: boolean }
   | {
@@ -168,7 +222,30 @@ export type ContractSubmitResult =
       fieldErrors: FieldError[];
     };
 
-/** What submitContractForm needs of a client of @exponentialcms/api (createFormsApi or createContentApi). */
+/**
+ * What submitContractForm needs of a client of @exponentialcms/api (createFormsApi or createContentApi).
+ *
+ * @example
+ * ```ts
+ * import { submitContractForm, type ContractFormsApi } from '@exponentialcms/forms';
+ *
+ * // createFormsApi() of the API package fits; this is the part submitContractForm calls
+ * const formsApi: ContractFormsApi = {
+ *   async formsSubmit({ nodeId, values: sent }, options) {
+ *     const response = await fetch(`https://www.example.com/api/content/v1/forms/forms/${nodeId}/submissions`, {
+ *       method: 'POST',
+ *       headers: { 'Content-Type': 'application/json' },
+ *       body: JSON.stringify({ values: sent }),
+ *       ...(options?.signal ? { signal: options.signal } : {}),
+ *     });
+ *     const body = await response.json();
+ *     if (!response.ok) throw Object.assign(new Error('refused'), { status: response.status, problem: body });
+ *     return body;
+ *   },
+ * };
+ * const answer = await submitContractForm(formsApi, 60, form, values);
+ * ```
+ */
 export interface ContractFormsApi {
   formsSubmit(params: { nodeId: number; values: Record<string, unknown> }, options?: { signal?: AbortSignal }): Promise<{ collectionId: number; handling: string; mailSent: boolean }>;
 }
@@ -183,11 +260,10 @@ const CODES = new Set(['invalid', 'unknown_field', 'not_api_submittable', 'alrea
  *
  * @example
  * ```ts
- * import { createFormsApi } from '@exponentialcms/api/forms';
  * import { submitContractForm } from '@exponentialcms/forms';
- * declare const form: import('@exponentialcms/forms').FormDefinition;
  *
- * const answer = await submitContractForm(createFormsApi({ baseUrl: 'https://www.example.com' }), 60, form, { email: 'ada@example.com' });
+ * // api: createFormsApi({ baseUrl: 'https://www.example.com' }) of the API package
+ * const answer = await submitContractForm(api, 60, form, { email: 'ada@example.com' });
  * if (!answer.ok && answer.code === 'invalid') console.log(answer.fieldErrors.map((e) => e.field));
  * ```
  */

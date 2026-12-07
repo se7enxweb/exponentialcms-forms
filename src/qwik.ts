@@ -11,23 +11,66 @@ import { KernelPieceMissingError } from './kernel.js';
 import { HONEYPOT_FIELD, KERNEL_MESSAGES, honeypotProps, inputAttributes, own, parseFormData, validateForm, type FieldError, type FieldErrors, type InputAttributes, type KernelMessages, type PostedForm } from './rules.js';
 import { FormSubmitError, FormValidationError, createIdempotencyKey, submitCollection } from './submit.js';
 
-/** The answer of a sent form. */
+/**
+ * The answer of a sent form.
+ *
+ * @example
+ * ```ts
+ * import type { FormActionSuccess } from '@exponentialcms/forms/qwik';
+ *
+ * const sent: FormActionSuccess = { ok: true, status: 'COLLECTED', redirectUrl: '/thank-you' };
+ * ```
+ */
 export interface FormActionSuccess {
   ok: true;
   status: 'COLLECTED' | 'UPDATED';
   redirectUrl: string | null;
 }
 
-/** The answer of a refused form: field errors and a form-level error; never the values. */
+/**
+ * The answer of a refused form: field errors and a form-level error; never the values.
+ *
+ * @example
+ * ```ts
+ * import { fieldErrorsOf, type FormActionFailure } from '@exponentialcms/forms/qwik';
+ *
+ * const refused: FormActionFailure = { ok: false, fieldErrors: {}, formError: { code: 'rate_limited', message: 'Too many submissions.', retryAfterSeconds: 60 } };
+ * console.log(Object.keys(fieldErrorsOf(refused)));
+ * ```
+ */
 export interface FormActionFailure {
   ok: false;
   fieldErrors: FieldErrors;
   formError: FormError | null;
 }
 
+/**
+ * What the handler of {@link createFormAction} answers: a sent form, or a refused one.
+ *
+ * @example
+ * ```ts
+ * import { createFormAction, type FormActionResult } from '@exponentialcms/forms/qwik';
+ *
+ * const send = createFormAction(feedbackFormForm, { client, contentId: 142 });
+ * const result: FormActionResult = await send(await request.formData());
+ * if (result.ok) console.log(result.status);
+ * else console.log(result.formError?.code, Object.keys(result.fieldErrors));
+ * ```
+ */
 export type FormActionResult = FormActionSuccess | FormActionFailure;
 
-/** The part of Qwik's RequestEventAction the handler uses. */
+/**
+ * The part of Qwik's RequestEventAction the handler uses.
+ *
+ * @example
+ * ```ts
+ * import { createFormAction, type RequestEventActionLike } from '@exponentialcms/forms/qwik';
+ *
+ * const send = createFormAction(feedbackFormForm, { client, contentId: 142 });
+ * const ev: RequestEventActionLike = { fail: (status, data) => { console.log(status); return data; } };
+ * await send(await request.formData(), ev);
+ * ```
+ */
 export interface RequestEventActionLike {
   /** Qwik's `fail(status, data)`: marks the action as failed with that data. */
   fail?: (status: number, data: FormActionFailure) => FormActionFailure;
@@ -35,7 +78,18 @@ export interface RequestEventActionLike {
   request?: Request;
 }
 
-/** Options of {@link createFormAction}. */
+/**
+ * Options of {@link createFormAction}.
+ *
+ * @example
+ * ```ts
+ * import { createFormAction, type FormActionOptions } from '@exponentialcms/forms/qwik';
+ *
+ * // one action for several forms: the content id comes with the posted data
+ * const options: FormActionOptions = { client, contentId: (data) => Number(data instanceof FormData ? data.get('content_id') : 0) };
+ * const send = createFormAction(feedbackFormForm, options);
+ * ```
+ */
 export interface FormActionOptions {
   /** A client of the server, anonymous: the site sees the server as the caller (see the kernel piece trustedProxy). */
   client: Pick<ExponentialClient, 'request'>;
@@ -46,7 +100,17 @@ export interface FormActionOptions {
   messages?: KernelMessages;
 }
 
-/** The name of the hidden field that carries the idempotency key (see {@link idempotencyField}). */
+/**
+ * The name of the hidden field that carries the idempotency key (see {@link idempotencyField}).
+ *
+ * @example
+ * ```ts
+ * import { IDEMPOTENCY_FIELD, idempotencyField } from '@exponentialcms/forms/qwik';
+ *
+ * const hidden = idempotencyField(); // { type: 'hidden', name: IDEMPOTENCY_FIELD, value: '...' }
+ * console.log(hidden.name === IDEMPOTENCY_FIELD); // true
+ * ```
+ */
 export const IDEMPOTENCY_FIELD = 'exp_idempotency_key';
 
 function failure(fieldErrors: FieldErrors, formError: FormError | null): FormActionFailure {
@@ -88,28 +152,16 @@ function statusOf(error: FormError | null): number {
  * visitor's values is in a failure.
  *
  * @example
- * ```tsx
- * // src/routes/contact/index.tsx
- * import { routeAction$, Form } from '@builder.io/qwik-city';
- * import { component$ } from '@builder.io/qwik';
+ * ```ts
+ * // src/routes/contact/index.tsx; routeAction$ comes from Qwik City
  * import { createClient } from '@exponentialcms/client';
- * import { createFormAction, fieldAttributes, honeypotAttributes, idempotencyField } from '@exponentialcms/forms/qwik';
- * import { feedbackFormForm } from '../../forms/forms';
+ * import { createFormAction } from '@exponentialcms/forms/qwik';
  *
  * const send = createFormAction(feedbackFormForm, { client: createClient({ url: 'https://www.example.com' }), contentId: 142 });
  * export const useContact = routeAction$((data, ev) => send(data, ev));
- *
- * export default component$(() => {
- *   const action = useContact();
- *   return (
- *     <Form action={action}>
- *       <input {...fieldAttributes(feedbackFormForm, 'email', action.value)} />
- *       <input {...honeypotAttributes()} />
- *       <input {...idempotencyField()} />
- *       <button>Send</button>
- *     </Form>
- *   );
- * });
+ * // the page: <Form action={action}> with <input {...fieldAttributes(feedbackFormForm, 'email', action.value)} />,
+ * // <input {...honeypotAttributes()} /> and <input {...idempotencyField()} />
+ * declare function routeAction$<T>(handler: (data: Record<string, unknown>, ev: import('@exponentialcms/forms/qwik').RequestEventActionLike) => Promise<T>): () => { value: T | undefined };
  * ```
  */
 export function createFormAction(form: FormDefinition, options: FormActionOptions): (data: PostedForm, ev?: RequestEventActionLike) => Promise<FormActionResult> {

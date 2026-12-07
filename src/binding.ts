@@ -3,7 +3,18 @@
 import type { FormField } from './definition.js';
 import { integerOf, type FieldValue } from './rules.js';
 
-/** The part of an input, textarea or select element an event's target has (structural: no DOM types needed). */
+/**
+ * The part of an input, textarea or select element an event's target has (structural: no DOM types needed).
+ *
+ * @example
+ * ```ts
+ * import { fieldOf, valueFromInput, type InputTargetLike } from '@exponentialcms/forms';
+ *
+ * const email = fieldOf(form, 'email');
+ * const target: InputTargetLike = { value: 'ada@example.com' };
+ * if (email) console.log(valueFromInput(email, target)); // 'ada@example.com'
+ * ```
+ */
 export interface InputTargetLike {
   value: string;
   checked?: boolean;

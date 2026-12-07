@@ -10,7 +10,18 @@ import type { FormController, FormState } from './controller.js';
 import type { FormDefinition } from './definition.js';
 import { HONEYPOT_FIELD, honeypotProps, inputAttributes, own, type FieldValue, type InputAttributes } from './rules.js';
 
-/** The attributes and handlers of a field's input for Solid (`<input {...form.field('email')} />`). */
+/**
+ * The attributes and handlers of a field's input for Solid (`<input {...form.field('email')} />`).
+ *
+ * @example
+ * ```ts
+ * import type { SolidFieldProps } from '@exponentialcms/forms/solid';
+ *
+ * function describe(props: SolidFieldProps): string {
+ *   return `${props.name}${props['aria-invalid'] ? ' (invalid)' : ''}`;
+ * }
+ * ```
+ */
 export type SolidFieldProps = InputAttributes & {
   value?: string | string[];
   checked?: boolean;
@@ -21,7 +32,17 @@ export type SolidFieldProps = InputAttributes & {
   'aria-describedby'?: string;
 };
 
-/** What {@link createForm} returns. */
+/**
+ * What {@link createForm} returns.
+ *
+ * @example
+ * ```ts
+ * import { createForm, type SolidExponentialForm } from '@exponentialcms/forms/solid';
+ *
+ * // in a component: form.state() is a signal
+ * const contact: SolidExponentialForm = createForm(feedbackFormForm, { client, contentId: 142 });
+ * ```
+ */
 export interface SolidExponentialForm {
   state: Accessor<FormState>;
   controller: FormController;
@@ -41,24 +62,17 @@ export interface SolidExponentialForm {
  * A form of an Exponential site in a Solid component. Read `state()` in JSX: it is a signal.
  *
  * @example
- * ```tsx
+ * ```ts
  * import { createClient } from '@exponentialcms/client';
  * import { createForm } from '@exponentialcms/forms/solid';
- * import { feedbackFormForm } from './forms/forms.js';
  *
  * const client = createClient({ url: 'https://www.example.com' });
  *
- * export function Contact(props: { contentId: number }) {
- *   const form = createForm(feedbackFormForm, { client, contentId: props.contentId });
- *   return (
- *     <form onSubmit={form.handleSubmit} novalidate>
- *       <input {...form.field('email')} />
- *       <Show when={form.state().errors['email']}>{(e) => <p id={form.errorId('email')}>{e().message}</p>}</Show>
- *       <input {...form.honeypot()} />
- *       <button disabled={form.state().status === 'submitting'}>Send</button>
- *     </form>
- *   );
- * }
+ * // in a component; feedbackFormForm comes from src/forms/forms.ts, written by exponential-forms. In JSX:
+ * // <form onSubmit={form.handleSubmit}>, <input {...form.field('email')} />, <input {...form.honeypot()} />, and
+ * // <p id={form.errorId('email')}> with form.state().errors['email']?.message
+ * const form = createForm(feedbackFormForm, { client, contentId: 142 });
+ * const sending = () => form.state().status === 'submitting';
  * ```
  */
 export function createForm(form: FormDefinition, options: ExponentialFormOptions): SolidExponentialForm {

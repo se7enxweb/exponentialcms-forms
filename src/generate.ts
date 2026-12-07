@@ -11,7 +11,18 @@
 import { formsFromDescription, type FormDefinition, type FormField, type FormOptions, type FormsClassDescription, type FormsDescription } from './definition.js';
 import type { KernelPieceName, KernelPieces } from './kernel.js';
 
-/** Options of {@link generateForms}. */
+/**
+ * Options of {@link generateForms}.
+ *
+ * @example
+ * ```ts
+ * import { generateForms, type GenerateFormsOptions } from '@exponentialcms/forms/generate';
+ *
+ * const options: GenerateFormsOptions = { valibot: false, collectors: { contact_form: ['name', 'email', 'message'] } };
+ * const { files } = generateForms(description, options); // forms.ts and forms.zod.ts
+ * declare const description: import('@exponentialcms/forms').FormsDescription;
+ * ```
+ */
 export interface GenerateFormsOptions extends FormOptions {
   /** The module the generated files import the predicates and types from (default `@exponentialcms/forms`). */
   formsModule?: string;
@@ -22,7 +33,21 @@ export interface GenerateFormsOptions extends FormOptions {
   banner?: string;
 }
 
-/** What {@link generateForms} made. */
+/**
+ * What {@link generateForms} made.
+ *
+ * @example
+ * ```ts
+ * import { mkdir, writeFile } from 'node:fs/promises';
+ * import { generateForms, type GeneratedForms } from '@exponentialcms/forms/generate';
+ *
+ * const generated: GeneratedForms = generateForms(description);
+ * await mkdir('src/forms', { recursive: true });
+ * for (const [name, source] of Object.entries(generated.files)) await writeFile(`src/forms/${name}`, source);
+ * for (const warning of generated.warnings) console.warn(warning);
+ * declare const description: import('@exponentialcms/forms').FormsDescription;
+ * ```
+ */
 export interface GeneratedForms {
   /** File name => TypeScript source: `forms.ts`, and `forms.zod.ts` / `forms.valibot.ts` unless switched off. */
   files: Record<string, string>;
@@ -259,6 +284,13 @@ export function generateForms(description: FormsDescription, options: GenerateFo
 /**
  * The query {@link fetchFormsDescription} sends first: `contentClasses` with the proposed `informationCollector` and
  * `constraints`.
+ *
+ * @example
+ * ```ts
+ * import { FORMS_DESCRIPTION_QUERY } from '@exponentialcms/forms/generate';
+ *
+ * const answer = await client.request(FORMS_DESCRIPTION_QUERY); // a client with a key that may read the schema
+ * ```
  */
 export const FORMS_DESCRIPTION_QUERY = `query ExponentialForms {
   siteaccess { name schemaHash }
@@ -268,7 +300,16 @@ export const FORMS_DESCRIPTION_QUERY = `query ExponentialForms {
   }
 }`;
 
-/** The query sent to a kernel without the proposed fields. */
+/**
+ * The query sent to a kernel without the proposed fields.
+ *
+ * @example
+ * ```ts
+ * import { BASIC_DESCRIPTION_QUERY } from '@exponentialcms/forms/generate';
+ *
+ * const answer = await client.request(BASIC_DESCRIPTION_QUERY); // a client with a key that may read the schema
+ * ```
+ */
 export const BASIC_DESCRIPTION_QUERY = `query ExponentialFormsBasic {
   siteaccess { name schemaHash }
   contentClasses {
@@ -277,7 +318,22 @@ export const BASIC_DESCRIPTION_QUERY = `query ExponentialFormsBasic {
   }
 }`;
 
-/** Options of {@link fetchFormsDescription}. */
+/**
+ * Options of {@link fetchFormsDescription}.
+ *
+ * @example
+ * ```ts
+ * import { fetchFormsDescription, type FetchFormsDescriptionOptions } from '@exponentialcms/forms/generate';
+ *
+ * const options: FetchFormsDescriptionOptions = {
+ *   url: 'https://www.example.com',
+ *   siteaccess: 'site',
+ *   apiKey: process.env['EXPONENTIAL_API_KEY'] ?? '',
+ *   fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(10_000) }),
+ * };
+ * const description = await fetchFormsDescription(options);
+ * ```
+ */
 export interface FetchFormsDescriptionOptions {
   /** The site (https://www.example.com) or the end point (.../api/graphql). */
   url: string;

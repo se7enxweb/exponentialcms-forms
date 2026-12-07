@@ -10,7 +10,18 @@ import type { FormController, FormState } from './controller.js';
 import type { FormDefinition } from './definition.js';
 import { HONEYPOT_FIELD, honeypotProps, inputAttributes, own, type FieldValue, type InputAttributes } from './rules.js';
 
-/** The attributes and listeners of a field's input for `v-bind` (Vue's names: `onInput`, `onChange`, `onBlur`). */
+/**
+ * The attributes and listeners of a field's input for `v-bind` (Vue's names: `onInput`, `onChange`, `onBlur`).
+ *
+ * @example
+ * ```ts
+ * import type { VueFieldAttrs } from '@exponentialcms/forms/vue';
+ *
+ * function describe(attrs: VueFieldAttrs): string {
+ *   return `${attrs.name}${attrs['aria-invalid'] ? ' (invalid)' : ''}`;
+ * }
+ * ```
+ */
 export type VueFieldAttrs = InputAttributes & {
   value?: string | string[];
   checked?: boolean;
@@ -21,7 +32,17 @@ export type VueFieldAttrs = InputAttributes & {
   'aria-describedby'?: string;
 };
 
-/** What {@link useExponentialForm} returns. */
+/**
+ * What {@link useExponentialForm} returns.
+ *
+ * @example
+ * ```ts
+ * import { useExponentialForm, type VueExponentialForm } from '@exponentialcms/forms/vue';
+ *
+ * // in setup(): form.state.value is the current state
+ * const contact: VueExponentialForm = useExponentialForm(feedbackFormForm, { client, contentId: 142 });
+ * ```
+ */
 export interface VueExponentialForm {
   state: Readonly<ShallowRef<FormState>>;
   controller: FormController;
@@ -42,24 +63,14 @@ export interface VueExponentialForm {
  * A form of an Exponential site in a Vue component (`setup`).
  *
  * @example
- * ```vue
- * <script setup lang="ts">
+ * ```ts
  * import { createClient } from '@exponentialcms/client';
  * import { useExponentialForm } from '@exponentialcms/forms/vue';
- * import { feedbackFormForm } from './forms/forms.js';
  *
+ * // in <script setup lang="ts">; feedbackFormForm comes from src/forms/forms.ts, written by exponential-forms.
+ * // The template binds v-bind="form.field('email')" and v-bind="form.honeypot()" on inputs, shows
+ * // form.state.value.errors.email?.message, and submits the form element with form.submit (prevent the default).
  * const form = useExponentialForm(feedbackFormForm, { client: createClient({ url: 'https://www.example.com' }), contentId: 142 });
- * </script>
- *
- * <template>
- *   <p v-if="form.state.value.status === 'success'">Thank you.</p>
- *   <form v-else @submit.prevent="form.submit" novalidate>
- *     <input v-bind="form.field('email')" />
- *     <p v-if="form.state.value.errors.email" :id="form.errorId('email')">{{ form.state.value.errors.email.message }}</p>
- *     <input v-bind="form.honeypot()" />
- *     <button :disabled="form.state.value.status === 'submitting'">Send</button>
- *   </form>
- * </template>
  * ```
  */
 export function useExponentialForm(form: FormDefinition, options: ExponentialFormOptions): VueExponentialForm {

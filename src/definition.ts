@@ -4,7 +4,16 @@
  * `@exponentialcms/codegen`). Only collector fields (information collection) are form fields.
  */
 
-/** How a field is shown and what its value is. */
+/**
+ * How a field is shown and what its value is.
+ *
+ * @example
+ * ```ts
+ * import { fieldOf, type FieldKind } from '@exponentialcms/forms';
+ *
+ * const kind: FieldKind | undefined = fieldOf(feedbackFormForm, 'email')?.kind; // 'email'
+ * ```
+ */
 export type FieldKind =
   | 'text'
   | 'textarea'
@@ -18,7 +27,16 @@ export type FieldKind =
   | 'country'
   | 'unsupported';
 
-/** An option of a selection field. */
+/**
+ * An option of a selection field.
+ *
+ * @example
+ * ```ts
+ * import type { FormOption } from '@exponentialcms/forms';
+ *
+ * const sales: FormOption = { id: 1, name: 'Sales' };
+ * ```
+ */
 export interface FormOption {
   readonly id: number;
   readonly name: string;
@@ -58,7 +76,16 @@ export interface FormField {
   readonly defaultValue: string | null;
 }
 
-/** The captcha a class asks for: its provider, or `required` when the site needs a token of a provider it names. */
+/**
+ * The captcha a class asks for: its provider, or `required` when the site needs a token of a provider it names.
+ *
+ * @example
+ * ```ts
+ * import type { CaptchaKind } from '@exponentialcms/forms';
+ *
+ * const captcha: CaptchaKind | null = feedbackFormForm.captcha; // null: the form needs no captcha token
+ * ```
+ */
 export type CaptchaKind = 'hcaptcha' | 'recaptcha' | 'required';
 
 /**
@@ -78,7 +105,18 @@ export interface FormDefinition {
   readonly captcha: CaptchaKind | null;
 }
 
-/** The constraints of a field as the proposed `ContentClassField.constraints` answers them. */
+/**
+ * The constraints of a field as the proposed `ContentClassField.constraints` answers them.
+ *
+ * @example
+ * ```ts
+ * import { formsFromDescription, type FieldConstraintsInput } from '@exponentialcms/forms';
+ *
+ * const subject: FieldConstraintsInput = { maxLength: 120 };
+ * const { forms } = formsFromDescription(description, { constraints: { 'feedback_form/subject': subject } });
+ * declare const description: import('@exponentialcms/forms').FormsDescription;
+ * ```
+ */
 export interface FieldConstraintsInput {
   maxLength?: number | null;
   minValue?: number | null;
@@ -90,6 +128,13 @@ export interface FieldConstraintsInput {
 /**
  * A field of a class as the description has it: the shape of `ContentClassField` (and of codegen's
  * `ClassFieldDescription`), plus the proposed `informationCollector` and `constraints`.
+ *
+ * @example
+ * ```ts
+ * import type { FormsClassFieldDescription } from '@exponentialcms/forms';
+ *
+ * const email: FormsClassFieldDescription = { identifier: 'email', name: 'Email', datatype: 'ezemail', required: true, informationCollector: true };
+ * ```
  */
 export interface FormsClassFieldDescription {
   identifier: string;
@@ -103,14 +148,38 @@ export interface FormsClassFieldDescription {
   constraints?: FieldConstraintsInput | null;
 }
 
-/** A class as the description has it. */
+/**
+ * A class as the description has it.
+ *
+ * @example
+ * ```ts
+ * import { formFromClass, type FormsClassDescription } from '@exponentialcms/forms';
+ *
+ * const contactClass: FormsClassDescription = {
+ *   identifier: 'contact_form',
+ *   name: 'Contact form',
+ *   fields: [{ identifier: 'email', name: 'Email', datatype: 'ezemail', required: true, informationCollector: true }],
+ * };
+ * const { form: contact, warnings } = formFromClass(contactClass);
+ * ```
+ */
 export interface FormsClassDescription {
   identifier: string;
   name?: string;
   fields: readonly FormsClassFieldDescription[];
 }
 
-/** The description of the classes: `{ classes }` (codegen's `SchemaDescription` fits). */
+/**
+ * The description of the classes: `{ classes }` (codegen's `SchemaDescription` fits).
+ *
+ * @example
+ * ```ts
+ * import { formsFromDescription, type FormsDescription } from '@exponentialcms/forms';
+ *
+ * const description: FormsDescription = { classes: [{ identifier: 'feedback_form', fields: [] }] };
+ * const { forms } = formsFromDescription(description);
+ * ```
+ */
 export interface FormsDescription {
   classes: readonly FormsClassDescription[];
   schemaHash?: string;
@@ -132,7 +201,18 @@ export const STOCK_COLLECTORS: Readonly<Record<string, readonly string[]>> = {
   feedback_form: ['sender_name', 'subject', 'message', 'email'],
 };
 
-/** Options of {@link formFromClass} and {@link formsFromDescription}. */
+/**
+ * Options of {@link formFromClass} and {@link formsFromDescription}.
+ *
+ * @example
+ * ```ts
+ * import { formsFromDescription, type FormOptions } from '@exponentialcms/forms';
+ *
+ * const options: FormOptions = { collectors: { contact_form: ['name', 'email', 'message'] }, captchaClasses: ['contact_form'] };
+ * const { forms, warnings } = formsFromDescription(description, options);
+ * declare const description: import('@exponentialcms/forms').FormsDescription;
+ * ```
+ */
 export interface FormOptions {
   /**
    * The collector fields by class identifier, for a kernel that does not name them (or to choose some). A class

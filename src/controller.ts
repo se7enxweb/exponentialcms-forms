@@ -8,10 +8,30 @@ import { KernelPieceMissingError } from './kernel.js';
 import { KERNEL_MESSAGES, initialValues, own, validateField, validateForm, type FieldError, type FieldErrors, type FieldValue, type FormValues, type KernelMessages } from './rules.js';
 import { FormSubmitError, FormValidationError, createIdempotencyKey, type SubmitFunction, type SubmitResult } from './submit.js';
 
-/** Where a form is: being filled in, being sent, sent, or refused. */
+/**
+ * Where a form is: being filled in, being sent, sent, or refused.
+ *
+ * @example
+ * ```ts
+ * import type { FormStatus } from '@exponentialcms/forms';
+ *
+ * const busy = (status: FormStatus): boolean => status === 'submitting';
+ * ```
+ */
 export type FormStatus = 'idle' | 'submitting' | 'success' | 'error';
 
-/** A form-level error (not a field): what to tell the visitor. */
+/**
+ * A form-level error (not a field): what to tell the visitor.
+ *
+ * @example
+ * ```ts
+ * import type { FormError } from '@exponentialcms/forms';
+ *
+ * const error: FormError | null = controller.getState().formError;
+ * if (error?.code === 'rate_limited') console.log(`try again in ${error.retryAfterSeconds ?? 60} s`);
+ * declare const controller: import('@exponentialcms/forms').FormController;
+ * ```
+ */
 export interface FormError {
   /** The code of {@link FormSubmitError}, or `kernel_piece_missing`, or `unknown`. */
   readonly code: string;
@@ -19,7 +39,17 @@ export interface FormError {
   readonly retryAfterSeconds: number | undefined;
 }
 
-/** The state of a form at one moment. A new object after every change, so frameworks can compare by reference. */
+/**
+ * The state of a form at one moment. A new object after every change, so frameworks can compare by reference.
+ *
+ * @example
+ * ```ts
+ * import type { FormState } from '@exponentialcms/forms';
+ *
+ * controller.subscribe((state: FormState) => console.log(state.status, Object.keys(state.errors), state.submitCount));
+ * declare const controller: import('@exponentialcms/forms').FormController;
+ * ```
+ */
 export interface FormState {
   readonly values: FormValues;
   readonly errors: FieldErrors;
@@ -32,10 +62,35 @@ export interface FormState {
   readonly captchaToken: string | undefined;
 }
 
-/** When fields are checked before the submit: on every change, when a field is left (default), or only on submit. */
+/**
+ * When fields are checked before the submit: on every change, when a field is left (default), or only on submit.
+ *
+ * @example
+ * ```ts
+ * import { createFormController, type ValidateMode } from '@exponentialcms/forms';
+ *
+ * const mode: ValidateMode = 'submit'; // check nothing before the visitor sends
+ * const controller = createFormController(form, { submit, validateOn: mode });
+ * declare const submit: import('@exponentialcms/forms').SubmitFunction;
+ * ```
+ */
 export type ValidateMode = 'change' | 'blur' | 'submit';
 
-/** Options of {@link createFormController}. */
+/**
+ * Options of {@link createFormController}.
+ *
+ * @example
+ * ```ts
+ * import { createCollectionSubmitter, createFormController, type FormControllerOptions } from '@exponentialcms/forms';
+ *
+ * const options: FormControllerOptions = {
+ *   submit: createCollectionSubmitter(client, { contentId: 142, form }),
+ *   validateOn: 'change',
+ *   onSuccess: (result) => { if (result.redirectUrl) location.assign(result.redirectUrl); },
+ * };
+ * const controller = createFormController(form, options);
+ * ```
+ */
 export interface FormControllerOptions {
   /** Sends the values (see `createCollectionSubmitter`). */
   submit: SubmitFunction;
@@ -47,7 +102,22 @@ export interface FormControllerOptions {
   onSuccess?: (result: SubmitResult) => void;
 }
 
-/** A form controller: read with `getState()`, follow with `subscribe()`, change with the methods. */
+/**
+ * A form controller: read with `getState()`, follow with `subscribe()`, change with the methods.
+ *
+ * @example
+ * ```ts
+ * import { createFormController, type FormController } from '@exponentialcms/forms';
+ *
+ * const controller: FormController = createFormController(form, { submit });
+ * const stop = controller.subscribe((state) => console.log(state.status));
+ * controller.setValue('email', 'ada@example.com');
+ * controller.touch('email');
+ * if (controller.validate()) await controller.submit();
+ * stop();
+ * declare const submit: import('@exponentialcms/forms').SubmitFunction;
+ * ```
+ */
 export interface FormController {
   readonly form: FormDefinition;
   getState(): FormState;
