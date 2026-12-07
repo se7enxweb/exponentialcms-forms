@@ -151,7 +151,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@exponentialcms/client": "github:se7enxweb/exponentialcms-client#4e4501f26194c7c532eab38eff6f9b0143deeaa6",
+    "@exponentialcms/client": "github:se7enxweb/exponentialcms-client#378605dfd8cb63299cffa4bc430923178e505ab4",
     "@exponentialcms/codegen": "github:se7enxweb/exponentialcms-codegen#4030b42be711c1eb86a1695888448818fd9a038b",
     "@exponentialcms/mock": "github:se7enxweb/exponentialcms-mock#5e498331babf12ababc4e73041abab4a4e23fcfa",
     "@happy-dom/global-registrator": "21.0.4",
