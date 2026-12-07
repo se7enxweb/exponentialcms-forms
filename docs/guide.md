@@ -13,9 +13,10 @@ the administration under Setup, Collected information. `settings/collect.ini` de
 whether anonymous visitors may send (`CollectAnonymousData`), whether a user may answer once, many times, or replace
 their answer (`CollectionUserData`), whether a mail goes out, and where the visitor lands afterwards.
 
-Exponential 6.0.15 takes these posts only from its HTML form. This package uses the API piece proposed for it
-(`submitCollection`, design.md section 4). Until a site has it, everything but the final send works, and the send
-throws `KernelPieceMissingError`.
+Exponential 6.0.15 or later (main) takes these posts over its API with the feature set `forms` of the API contract,
+switched on with `rest.ini [ApiOperationSettings] EnabledSetList[]=forms`: send them with `submitContractForm`
+(section 5a). The GraphQL mutation `submitCollection` (design.md section 4) is a proposed piece no release has yet;
+`submitCollection()` of this package throws `KernelPieceMissingError` on a site without it.
 
 ## 2. Setup
 
@@ -96,6 +97,8 @@ try {
   else if (error instanceof KernelPieceMissingError) showMessage('not_available');
   else throw error;
 }
+declare function showFieldErrors(errors: import('@exponentialcms/forms').FieldErrors): void;
+declare function showMessage(code: string, retryAfterSeconds?: number): void;
 ```
 
 `FormSubmitError.code`: `rate_limited` (with `retryAfterSeconds`), `anonymous_not_allowed`, `already_collected`,
@@ -109,16 +112,15 @@ server), `messages`.
 
 ### 5a. Sending through the API contract (feature set `forms`)
 
-A site with the feature set `forms` (kernel PR #419, `[ApiOperationSettings] EnabledSetList[]=forms`) answers the
-definition of a form at run time, so nothing is generated. Render only what `formFromContract` gives; it gives no
-form when the site says `apiSubmittable: false` (a required field is hidden from the API) and never a field the
-definition leaves out:
+A site with the feature set `forms` (Exponential 6.0.15 or later (main), switched on with `rest.ini
+[ApiOperationSettings] EnabledSetList[]=forms`) answers the definition of a form at run time, so nothing is
+generated. Render only what `formFromContract` gives; it gives no form when the site says `apiSubmittable: false` (a
+required field is hidden from the API) and never a field the definition leaves out:
 
 ```ts
-import { createFormsApi } from '@exponentialcms/api';
 import { formFromContract, parseFormData, submitContractForm, validateForm } from '@exponentialcms/forms';
 
-const api = createFormsApi({ baseUrl: process.env.EXPONENTIAL_URL }); // on the server; no key needed to submit
+// api: createFormsApi({ baseUrl }) of the API package, on the server; no key is needed to submit
 const { form } = formFromContract(await api.formsDefinition({ nodeId: 60 }));
 if (form) {
   const { values, honeypot } = parseFormData(form, await request.formData());

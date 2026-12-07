@@ -1,6 +1,6 @@
 # @exponentialcms/forms: design
 
-Status: 1.0.0, not published yet. Written before the code (phase 1), updated where the build taught us something.
+Status: 1.0.0. Written before the code (phase 1), updated where the build taught us something.
 
 This package lets a front end built on the TypeScript SDK show and submit the forms of an Exponential site:
 information collection, the kernel feature behind feedback forms, contact forms, lead forms, job applications and
@@ -166,7 +166,7 @@ to show them. File uploads cannot be collected by the kernel at all.
 | Keys in browsers | The browser submits anonymously; a key with `graphql:write` never goes into client code (the server handler does not need one either). |
 | Hidden content | The piece checks `content/read` on the object (and the new `content/collect` policy), so a draft, a hidden node or a section the visitor may not read cannot be posted to. |
 
-## 3a. The API contract's feature set `forms` (kernel PR se7enxweb/exponential#419)
+## 3a. The API contract's feature set `forms` (Exponential 6.0.15 or later, main)
 
 The kernel's answer to pieces 1 and 4 below is the feature set `forms` of the API contract, not `submitCollection`:
 `formsDefinition` (`GET /api/content/v1/forms/forms/{nodeId}`: name, `anonymous`, `handling`, the fields with
@@ -193,7 +193,8 @@ How this package follows it (`src/contract.ts`):
 What the contract does not have, so an app (or a server handler of it) keeps doing it: the honeypot, idempotency keys,
 the per-visitor limits (the contract has the API's rate limits per caller; a server handler is one caller), a
 captcha, `redirectUrl`. 422 `invalid` carries the datatype's message, not one of the codes above. The contract
-details found while aligning are fixed in the kernel PR (@exponentialcms/api dab502b): `formsSubmit` lists 401, 403,
+details found while aligning are fixed in the kernel (Exponential 6.0.15 or later, main; switched on with
+`rest.ini [ApiOperationSettings] EnabledSetList[]=forms`): `formsSubmit` lists 401, 403,
 404, 409 (`not_api_submittable`, `already_submitted`) and 422 (`invalid`, `unknown_field`), `Problem.code` has those
 codes and `Problem` has `errors[]`, and a value for any field the definition does not offer (a hidden recipient too)
 is refused with 422 `unknown_field` before anything is stored or mailed. `submitContractForm` maps it to

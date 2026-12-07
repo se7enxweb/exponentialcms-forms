@@ -1,6 +1,7 @@
 /**
- * Forms on the API contract: the feature set `forms` of Exponential (kernel PR se7enxweb/exponential#419; the
- * operations formsDefinition and formsSubmit of @exponentialcms/api). The definition comes from the site at run time
+ * Forms on the API contract: the feature set `forms` of Exponential 6.0.15 or later
+ * (main), switched on with `rest.ini [ApiOperationSettings] EnabledSetList[]=forms`; the operations formsDefinition
+ * and formsSubmit of @exponentialcms/api. The definition comes from the site at run time
  * (`GET /api/content/v1/forms/forms/{nodeId}`), so no collector list or class description is needed:
  *
  *   import { createFormsApi } from '@exponentialcms/api/forms';
