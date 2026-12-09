@@ -1,6 +1,6 @@
 {
   "name": "@exponentialcms/forms",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Forms of an Exponential site (information collection) for any front end: per-class form definitions, Zod and Valibot schemas generated from the content classes, validation by the kernel's own rules, submit with typed errors, a honeypot and idempotency keys, and adapters for React, Vue, Solid and Qwik.",
   "keywords": [
     "exponential",
@@ -121,7 +121,7 @@
     "docs:check": "node scripts/api-docs.mjs --check && node scripts/clean.mjs build-docs && node scripts/check-doc-blocks.mjs"
   },
   "peerDependencies": {
-    "@exponentialcms/client": "^1.0.0",
+    "@exponentialcms/client": "^1.0.2",
     "react": ">=18",
     "solid-js": "^1.8.0",
     "valibot": "^1.0.0",
@@ -151,9 +151,9 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@exponentialcms/client": "github:se7enxweb/exponentialcms-client#378605dfd8cb63299cffa4bc430923178e505ab4",
-    "@exponentialcms/codegen": "github:se7enxweb/exponentialcms-codegen#4030b42be711c1eb86a1695888448818fd9a038b",
-    "@exponentialcms/mock": "github:se7enxweb/exponentialcms-mock#5e498331babf12ababc4e73041abab4a4e23fcfa",
+    "@exponentialcms/client": "^1.0.2",
+    "@exponentialcms/codegen": "^1.0.2",
+    "@exponentialcms/mock": "^1.0.2",
     "@happy-dom/global-registrator": "21.0.4",
     "@types/node": "20.19.43",
     "@types/react": "19.3.3",

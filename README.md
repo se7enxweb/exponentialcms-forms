@@ -19,9 +19,6 @@ every value again, decides what is spam and what is stored.
 
 ## Install
 
-> Not on npm yet: until the first release, install from GitHub with
-> `npm i github:se7enxweb/exponentialcms-forms github:se7enxweb/exponentialcms-client`.
-
 ```bash
 npm i @exponentialcms/forms @exponentialcms/client
 npm i zod        # or valibot, or neither: only for the generated schemas
