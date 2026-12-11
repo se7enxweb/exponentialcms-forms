@@ -1,6 +1,6 @@
 {
   "name": "@exponentialcms/forms",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Forms of an Exponential site (information collection) for any front end: per-class form definitions, Zod and Valibot schemas generated from the content classes, validation by the kernel's own rules, submit with typed errors, a honeypot and idempotency keys, and adapters for React, Vue, Solid and Qwik.",
   "keywords": [
     "exponential",
