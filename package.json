@@ -151,9 +151,9 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@exponentialcms/client": "^1.0.2",
-    "@exponentialcms/codegen": "^1.0.2",
-    "@exponentialcms/mock": "^1.0.2",
+    "@exponentialcms/client": "^1.0.3",
+    "@exponentialcms/codegen": "^1.0.3",
+    "@exponentialcms/mock": "^1.0.4",
     "@happy-dom/global-registrator": "21.0.4",
     "@types/node": "20.19.43",
     "@types/react": "19.3.3",
